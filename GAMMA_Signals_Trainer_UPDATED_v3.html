@@ -1,0 +1,1412 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GAMMA Signals Trainer</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Bebas+Neue&family=Rajdhani:wght@300;400;600;700&display=swap');
+
+:root {
+  --navy: #060e1c;
+  --navy-mid: #0a1628;
+  --navy-light: #112040;
+  --steel: #1e3a6b;
+  --gold: #c8a84b;
+  --gold-light: #f0cc6e;
+  --amber: #ff9900;
+  --signal-off: #12202e;
+  --signal-on: #ffe066;
+  --red: #e03030;
+  --green: #30d060;
+  --text: #c8d8f0;
+  --text-dim: #4a6a8a;
+  --border: #1a3050;
+  --water1: #0a2040;
+  --water2: #0d2d55;
+  --sky1: #060e1c;
+  --sky2: #0a1830;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+html, body {
+  background: var(--navy);
+  color: var(--text);
+  font-family: 'Rajdhani', sans-serif;
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+/* ===================== HEADER ===================== */
+header {
+  background: linear-gradient(180deg, #020810 0%, var(--navy-mid) 100%);
+  border-bottom: 2px solid var(--gold);
+  padding: 10px 24px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  position: relative;
+  z-index: 10;
+}
+.header-title .rank {
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 9px;
+  color: var(--gold);
+  letter-spacing: 4px;
+}
+.header-title h1 {
+  font-family: 'Bebas Neue', cursive;
+  font-size: 26px;
+  letter-spacing: 4px;
+  color: #fff;
+  line-height: 1;
+}
+.header-title h1 span { color: var(--gold); }
+.timing-panel {
+  background: rgba(0,0,0,0.5);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: 6px 14px;
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 10px;
+  color: var(--text-dim);
+  line-height: 1.9;
+  text-align: right;
+}
+.timing-panel span { color: var(--gold); }
+
+/* ===================== MAIN LAYOUT ===================== */
+.app {
+  display: grid;
+  grid-template-columns: 1fr 320px;
+  gap: 0;
+  height: calc(100vh - 64px);
+  overflow: hidden;
+}
+
+/* ===================== SCENE ===================== */
+.scene-panel {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+/* SVG SEA SCENE */
+.sea-scene {
+  flex: 1;
+  position: relative;
+  min-height: 0;
+}
+.sea-scene svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+/* Stars */
+.star { animation: twinkle 3s infinite; }
+.star:nth-child(2n) { animation-delay: 1.2s; }
+.star:nth-child(3n) { animation-delay: 0.6s; }
+.star:nth-child(4n) { animation-delay: 1.8s; }
+@keyframes twinkle {
+  0%,100% { opacity: 0.8; }
+  50% { opacity: 0.2; }
+}
+
+/* Wave animation */
+.wave-group { animation: waves 4s ease-in-out infinite; }
+.wave-group2 { animation: waves 5s ease-in-out infinite reverse; }
+@keyframes waves {
+  0%,100% { transform: translateX(0); }
+  50% { transform: translateX(-8px); }
+}
+
+/* Signal lamp glow on ship */
+#shipLampGlow {
+  opacity: 0;
+  transition: opacity 40ms;
+}
+#shipLampGlow.on { opacity: 1; }
+
+/* Signal beam */
+#signalBeam {
+  opacity: 0;
+  transition: opacity 40ms;
+}
+#signalBeam.on { opacity: 0.7; }
+
+/* ===================== BOTTOM BAR (scene) ===================== */
+.scene-bottom {
+  background: rgba(0,0,0,0.7);
+  border-top: 1px solid var(--border);
+  padding: 10px 20px;
+  display: flex;
+  gap: 20px;
+  align-items: center;
+  flex-shrink: 0;
+}
+
+.morse-char-display {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex: 1;
+}
+.current-char {
+  font-family: 'Bebas Neue', cursive;
+  font-size: 64px;
+  color: var(--gold);
+  line-height: 1;
+  min-width: 50px;
+  text-align: center;
+}
+.current-morse-wrap { flex: 1; }
+.current-morse {
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 22px;
+  color: var(--text);
+  letter-spacing: 5px;
+}
+.morse-elements {
+  display: flex;
+  gap: 5px;
+  align-items: center;
+  margin-top: 6px;
+  flex-wrap: wrap;
+}
+.el {
+  border-radius: 50%;
+  background: var(--signal-off);
+  border: 2px solid var(--border);
+  transition: background 40ms, box-shadow 40ms, border-color 40ms;
+}
+.el.dot { width: 12px; height: 12px; }
+.el.dash { width: 32px; height: 12px; border-radius: 6px; }
+.el.active {
+  background: var(--signal-on);
+  border-color: var(--gold);
+  box-shadow: 0 0 8px rgba(255,200,0,0.7);
+}
+
+/* Status */
+.status-bar {
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 11px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 200px;
+}
+.status-row { display: flex; align-items: center; gap: 8px; }
+.status-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--text-dim); flex-shrink: 0; }
+.status-dot.active { background: var(--green); box-shadow: 0 0 6px var(--green); }
+.status-dot.warning { background: var(--amber); box-shadow: 0 0 6px var(--amber); }
+.status-label { color: var(--text-dim); }
+.status-value { color: var(--text); }
+.manual-mode-banner {
+  display: none;
+  background: rgba(255,153,0,0.15);
+  border: 1px solid var(--amber);
+  border-radius: 3px;
+  padding: 3px 10px;
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 10px;
+  color: var(--amber);
+  letter-spacing: 2px;
+  animation: pulse-amber 1.5s infinite;
+}
+.manual-mode-banner.show { display: block; }
+@keyframes pulse-amber {
+  0%,100% { opacity: 1; }
+  50% { opacity: 0.5; }
+}
+.correction-notice {
+  display: none;
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 10px;
+  color: var(--red);
+  letter-spacing: 2px;
+  padding: 3px 10px;
+  border: 1px solid var(--red);
+  border-radius: 3px;
+  background: rgba(224,48,48,0.1);
+}
+.correction-notice.show { display: block; }
+
+/* ===================== MANUAL DECODE PANEL ===================== */
+.decode-panel {
+  background: rgba(0,0,0,0.6);
+  border-top: 1px solid var(--border);
+  padding: 12px 20px;
+  display: none;
+  flex-direction: column;
+  gap: 8px;
+  flex-shrink: 0;
+}
+.decode-panel.show { display: flex; }
+.decode-title {
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 9px;
+  letter-spacing: 3px;
+  color: var(--text-dim);
+}
+.decode-input-row {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+.decode-timing-bar {
+  display: flex;
+  gap: 3px;
+  align-items: center;
+  flex-wrap: wrap;
+  min-height: 18px;
+}
+.decode-el {
+  border-radius: 3px;
+  background: var(--signal-off);
+  border: 1px solid var(--border);
+  height: 16px;
+  transition: background 60ms;
+}
+.decode-el.dot { width: 12px; }
+.decode-el.dash { width: 32px; }
+.decode-el.active {
+  background: var(--signal-on);
+  border-color: var(--gold);
+  box-shadow: 0 0 6px rgba(255,200,0,0.5);
+}
+.decode-el.gap-marker {
+  width: 4px; height: 16px;
+  background: transparent;
+  border: none;
+}
+.decode-code {
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 16px;
+  color: var(--text);
+  letter-spacing: 4px;
+  min-width: 80px;
+}
+.decode-arrow {
+  font-size: 20px;
+  color: var(--text-dim);
+}
+.decode-result {
+  font-family: 'Bebas Neue', cursive;
+  font-size: 36px;
+  color: var(--gold);
+  min-width: 36px;
+  line-height: 1;
+}
+.decode-message {
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 13px;
+  color: var(--green);
+  letter-spacing: 3px;
+  border-left: 2px solid var(--green);
+  padding-left: 10px;
+  margin-top: 4px;
+  min-height: 18px;
+  word-break: break-all;
+}
+.decode-hint {
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 9px;
+  color: var(--text-dim);
+  letter-spacing: 1px;
+}
+
+/* ===================== RIGHT PANEL ===================== */
+.right-panel {
+  background: linear-gradient(180deg, #08111e 0%, var(--navy-mid) 100%);
+  border-left: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  overflow-y: auto;
+  padding: 14px;
+  gap: 12px;
+}
+
+.mode-toggle {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 3px;
+  background: rgba(0,0,0,0.4);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 3px;
+}
+.mode-btn {
+  padding: 8px 4px;
+  border: none;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--text-dim);
+  font-family: 'Rajdhani', sans-serif;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 1px;
+  cursor: pointer;
+  transition: all 0.2s;
+  text-transform: uppercase;
+  line-height: 1.3;
+  text-align: center;
+}
+.mode-btn.active {
+  background: var(--navy-light);
+  color: var(--gold);
+  box-shadow: 0 0 8px rgba(200,168,75,0.2);
+}
+
+.panel-section {
+  background: rgba(0,0,0,0.3);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 12px;
+}
+.panel-title {
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 9px;
+  letter-spacing: 3px;
+  color: var(--text-dim);
+  margin-bottom: 10px;
+}
+
+/* Controls */
+.ctrl-row { display: flex; gap: 6px; margin-bottom: 6px; }
+.ctrl-btn {
+  flex: 1;
+  padding: 9px 6px;
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  background: rgba(255,255,255,0.03);
+  color: var(--text);
+  font-family: 'Rajdhani', sans-serif;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 1px;
+  cursor: pointer;
+  transition: all 0.12s;
+  text-transform: uppercase;
+  text-align: center;
+}
+.ctrl-btn:hover { background: rgba(255,255,255,0.08); border-color: var(--steel); }
+.ctrl-btn:active { transform: scale(0.97); }
+.ctrl-btn.play { border-color: var(--gold); color: var(--gold); }
+.ctrl-btn.play:hover { background: rgba(200,168,75,0.1); }
+.ctrl-btn.stop { border-color: var(--red); color: var(--red); }
+.ctrl-btn.stop:hover { background: rgba(224,48,48,0.1); }
+.ctrl-btn.sound-on { border-color: var(--green); color: var(--green); }
+.ctrl-btn.sound-off { border-color: var(--text-dim); color: var(--text-dim); }
+
+.speed-row { display: flex; align-items: center; gap: 8px; margin-top: 4px; }
+.speed-label { font-family: 'Share Tech Mono', monospace; font-size: 9px; color: var(--text-dim); white-space: nowrap; }
+.speed-slider {
+  flex: 1; -webkit-appearance: none; height: 3px;
+  background: var(--border); border-radius: 2px; outline: none;
+}
+.speed-slider::-webkit-slider-thumb {
+  -webkit-appearance: none; width: 12px; height: 12px;
+  border-radius: 50%; background: var(--gold); cursor: pointer;
+}
+.speed-val { font-family: 'Share Tech Mono', monospace; font-size: 10px; color: var(--gold); min-width: 40px; text-align: right; }
+
+/* Keypad */
+.keypad-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 4px;
+  margin-bottom: 5px;
+}
+.keypad-nums {
+  display: grid;
+  grid-template-columns: repeat(10, 1fr);
+  gap: 4px;
+}
+.key-btn {
+  padding: 0;
+  aspect-ratio: 1;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: rgba(255,255,255,0.03);
+  color: var(--text);
+  font-family: 'Rajdhani', sans-serif;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.1s;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+}
+.key-btn:hover { background: var(--navy-light); border-color: var(--steel); }
+.key-btn.active { background: rgba(200,168,75,0.2); border-color: var(--gold); color: var(--gold); }
+.key-morse { font-family: 'Share Tech Mono', monospace; font-size: 6px; color: var(--text-dim); letter-spacing: 1px; }
+.key-btn.active .key-morse { color: var(--gold); }
+
+/* Manual key visual */
+.manual-key-section { display: none; }
+.manual-key-section.show { display: block; }
+.key-visual-wrap {
+  display: flex; flex-direction: column; align-items: center; gap: 6px;
+  padding: 12px 0;
+}
+.key-lever {
+  width: 100px; height: 16px;
+  border-radius: 8px;
+  background: linear-gradient(180deg, #4a4a4a, #252525);
+  border: 2px solid #555;
+  box-shadow: 0 4px 10px rgba(0,0,0,0.7), inset 0 1px 3px rgba(255,255,255,0.08);
+  transition: transform 60ms, background 60ms, box-shadow 60ms, border-color 60ms;
+  cursor: pointer;
+}
+.key-lever.pressed {
+  transform: scaleY(0.75) translateY(2px);
+  background: linear-gradient(180deg, var(--gold), #a07020);
+  border-color: var(--gold);
+  box-shadow: 0 1px 4px rgba(0,0,0,0.6), 0 0 14px rgba(255,200,0,0.5);
+}
+.key-base { width: 150px; height: 10px; border-radius: 5px; background: linear-gradient(180deg, #2a2a2a, #151515); border: 2px solid #333; }
+.key-hint { font-family: 'Share Tech Mono', monospace; font-size: 9px; color: var(--text-dim); text-align: center; line-height: 2; letter-spacing: 1px; }
+.key-hint strong { color: var(--gold); }
+
+/* Reference */
+.ref-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(52px, 1fr));
+  gap: 2px;
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 9px;
+  max-height: 130px;
+  overflow-y: auto;
+}
+.ref-item { display: flex; gap: 3px; color: var(--text-dim); }
+.ref-char { color: var(--gold); font-size: 10px; }
+
+/* Shortcuts */
+.shortcut-list {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 3px 8px;
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 9px;
+}
+.shortcut-item { display: flex; gap: 4px; align-items: center; }
+.shortcut-key { background: rgba(255,255,255,0.07); border: 1px solid var(--border); border-radius: 2px; padding: 1px 4px; color: var(--gold); font-size: 8px; white-space: nowrap; }
+.shortcut-desc { color: var(--text-dim); }
+
+::-webkit-scrollbar { width: 3px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+  .gamma{font-size:34px; letter-spacing:4px; font-weight:800;}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-title">
+    <div class="rank">ITU International Morse (Visual Signalling) — International Standard Timing</div>
+    <h1><span class="gamma">GAMMA</span> Signals Trainer</h1>
+  </div>
+  <div class="timing-panel">
+    DOT=<span id="t-dot">180</span>ms &nbsp; DASH=<span id="t-dash">540</span>ms &nbsp; ELEM GAP=<span id="t-eg">180</span>ms<br>
+    LETTER GAP=<span id="t-lg">540</span>ms &nbsp; WORD GAP=<span id="t-wg">1260</span>ms &nbsp; 1 UNIT=<span id="t-unit">180</span>ms
+  </div>
+</header>
+
+<div class="app">
+
+  <!-- =================== SCENE =================== -->
+  <div class="scene-panel">
+    <div class="sea-scene">
+      <svg id="mainSvg" viewBox="0 0 900 480" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <!-- Night sky gradient -->
+          <linearGradient id="skyGrad" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#020810"/>
+            <stop offset="40%" stop-color="#060f20"/>
+            <stop offset="100%" stop-color="#0a1830"/>
+          </linearGradient>
+          <!-- Water gradient -->
+          <linearGradient id="waterGrad" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#0a2040"/>
+            <stop offset="100%" stop-color="#040c18"/>
+          </linearGradient>
+          <!-- Water shimmer -->
+          <linearGradient id="waterShimmer" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#1a4070" stop-opacity="0.4"/>
+            <stop offset="100%" stop-color="#040c18" stop-opacity="0"/>
+          </linearGradient>
+          <!-- Lamp glow radial -->
+          <radialGradient id="lampGlow" cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stop-color="#ffe566" stop-opacity="0.9"/>
+            <stop offset="40%" stop-color="#ffaa00" stop-opacity="0.5"/>
+            <stop offset="100%" stop-color="#ff8800" stop-opacity="0"/>
+          </radialGradient>
+          <!-- Signal beam -->
+          <linearGradient id="beamGrad" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0%" stop-color="#ffe566" stop-opacity="0.8"/>
+            <stop offset="100%" stop-color="#ffe566" stop-opacity="0"/>
+          </linearGradient>
+          <!-- Fog/haze -->
+          <filter id="blur4">
+            <feGaussianBlur stdDeviation="4"/>
+          </filter>
+          <filter id="blur8">
+            <feGaussianBlur stdDeviation="8"/>
+          </filter>
+          <filter id="blur2">
+            <feGaussianBlur stdDeviation="2"/>
+          </filter>
+          <!-- Moon glow -->
+          <radialGradient id="moonGlow" cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stop-color="#e8e0c8" stop-opacity="0.3"/>
+            <stop offset="100%" stop-color="#c8c0a0" stop-opacity="0"/>
+          </radialGradient>
+          <radialGradient id="moonFace" cx="35%" cy="35%" r="50%">
+            <stop offset="0%" stop-color="#f5f0e0"/>
+            <stop offset="100%" stop-color="#c8c0a0"/>
+          </radialGradient>
+        </defs>
+
+        <!-- Sky -->
+        <rect width="900" height="480" fill="url(#skyGrad)"/>
+
+        <!-- Stars -->
+        <g id="stars">
+          <circle class="star" cx="50" cy="30" r="1" fill="white" opacity="0.6"/>
+          <circle class="star" cx="120" cy="15" r="1.2" fill="white" opacity="0.8"/>
+          <circle class="star" cx="200" cy="45" r="0.8" fill="white" opacity="0.5"/>
+          <circle class="star" cx="280" cy="20" r="1" fill="white" opacity="0.7"/>
+          <circle class="star" cx="350" cy="10" r="0.8" fill="#e8e8ff" opacity="0.6"/>
+          <circle class="star" cx="430" cy="35" r="1.1" fill="white" opacity="0.75"/>
+          <circle class="star" cx="500" cy="8" r="0.9" fill="white" opacity="0.65"/>
+          <circle class="star" cx="580" cy="28" r="1.3" fill="#fff8e8" opacity="0.85"/>
+          <circle class="star" cx="650" cy="14" r="0.8" fill="white" opacity="0.5"/>
+          <circle class="star" cx="720" cy="42" r="1" fill="white" opacity="0.7"/>
+          <circle class="star" cx="800" cy="18" r="1.2" fill="white" opacity="0.8"/>
+          <circle class="star" cx="860" cy="35" r="0.8" fill="white" opacity="0.6"/>
+          <circle class="star" cx="88" cy="65" r="0.7" fill="white" opacity="0.4"/>
+          <circle class="star" cx="165" cy="80" r="1" fill="white" opacity="0.6"/>
+          <circle class="star" cx="320" cy="70" r="0.8" fill="white" opacity="0.5"/>
+          <circle class="star" cx="460" cy="58" r="1" fill="white" opacity="0.65"/>
+          <circle class="star" cx="620" cy="75" r="0.7" fill="white" opacity="0.45"/>
+          <circle class="star" cx="750" cy="60" r="1.1" fill="white" opacity="0.7"/>
+          <circle class="star" cx="840" cy="80" r="0.8" fill="white" opacity="0.5"/>
+          <circle class="star" cx="30" cy="90" r="0.6" fill="white" opacity="0.4"/>
+          <circle class="star" cx="380" cy="95" r="0.9" fill="white" opacity="0.55"/>
+          <circle class="star" cx="540" cy="88" r="0.7" fill="white" opacity="0.45"/>
+          <circle class="star" cx="680" cy="100" r="1" fill="white" opacity="0.6"/>
+        </g>
+
+        <!-- Moon -->
+        <circle cx="780" cy="70" r="38" fill="url(#moonGlow)" filter="url(#blur8)"/>
+        <circle cx="780" cy="70" r="26" fill="url(#moonFace)"/>
+        <!-- Moon craters -->
+        <circle cx="772" cy="62" r="3" fill="#b8b098" opacity="0.4"/>
+        <circle cx="786" cy="75" r="2" fill="#b8b098" opacity="0.3"/>
+        <circle cx="778" cy="82" r="2.5" fill="#b8b098" opacity="0.35"/>
+
+        <!-- Horizon haze -->
+        <rect x="0" y="240" width="900" height="40" fill="#0a1830" opacity="0.4" filter="url(#blur8)"/>
+
+        <!-- DISTANT SHIP (far right, small) -->
+        <g transform="translate(780, 248)" opacity="0.5">
+          <!-- Hull -->
+          <ellipse cx="0" cy="8" rx="38" ry="8" fill="#0a1428"/>
+          <rect x="-32" y="0" width="64" height="8" rx="2" fill="#0d1c35"/>
+          <!-- Superstructure -->
+          <rect x="-8" y="-12" width="20" height="12" fill="#0a1830"/>
+          <!-- Mast -->
+          <line x1="0" y1="-12" x2="0" y2="-30" stroke="#1a2a40" stroke-width="1.5"/>
+          <!-- Distant light (small red/green) -->
+          <circle cx="30" cy="2" r="2" fill="#ff4444" opacity="0.6"/>
+        </g>
+
+        <!-- LIGHTHOUSE (far left background) -->
+        <g transform="translate(80, 230)" opacity="0.7">
+          <!-- Base rock -->
+          <ellipse cx="0" cy="50" rx="40" ry="12" fill="#0a1428"/>
+          <!-- Tower -->
+          <path d="M-8,50 L-10,-30 L10,-30 L8,50 Z" fill="#1a2a3a"/>
+          <!-- Bands -->
+          <rect x="-9" y="10" width="18" height="6" fill="#0a1428"/>
+          <rect x="-10" y="-10" width="20" height="6" fill="#0a1428"/>
+          <!-- Lantern room -->
+          <rect x="-12" y="-42" width="24" height="14" rx="2" fill="#1a3050"/>
+          <!-- Lighthouse light -->
+          <circle cx="0" cy="-35" r="5" fill="#ffe566" opacity="0.9" filter="url(#blur2)"/>
+          <circle cx="0" cy="-35" r="3" fill="#fff8d0"/>
+          <!-- Light beam from lighthouse -->
+          <path d="M0,-35 L-80,60 L-60,60 Z" fill="#ffe566" opacity="0.04"/>
+        </g>
+
+        <!-- ========= MAIN SHIP ========= -->
+        <g id="mainShip" transform="translate(320, 270)">
+
+          <!-- Hull shadow/waterline -->
+          <ellipse cx="0" cy="72" rx="195" ry="14" fill="#040c18" opacity="0.7"/>
+
+          <!-- Hull body -->
+          <path d="M-185,65 Q-200,80 -160,85 L160,85 Q200,80 185,65 L175,30 L-175,30 Z" fill="#0d1e33"/>
+          <!-- Hull top strake -->
+          <path d="M-185,65 L175,65 L175,30 L-175,30 Z" fill="#102030"/>
+          <!-- Hull boot-top line (red stripe) -->
+          <path d="M-182,70 Q0,75 182,70" stroke="#8b1a1a" stroke-width="3" fill="none" opacity="0.8"/>
+          <!-- Hull plates -->
+          <line x1="-175" y1="50" x2="175" y2="50" stroke="#0a1828" stroke-width="1" opacity="0.5"/>
+          <line x1="-60" y1="30" x2="-60" y2="85" stroke="#0a1828" stroke-width="1" opacity="0.4"/>
+          <line x1="60" y1="30" x2="60" y2="85" stroke="#0a1828" stroke-width="1" opacity="0.4"/>
+          <line x1="120" y1="30" x2="120" y2="85" stroke="#0a1828" stroke-width="1" opacity="0.4"/>
+          <line x1="-120" y1="30" x2="-120" y2="85" stroke="#0a1828" stroke-width="1" opacity="0.4"/>
+
+          <!-- Bulbous bow hint -->
+          <ellipse cx="183" cy="78" rx="12" ry="7" fill="#0a1828" opacity="0.7"/>
+
+          <!-- Deck -->
+          <rect x="-160" y="18" width="320" height="12" rx="2" fill="#162840"/>
+          <!-- Deck equipment / hatches -->
+          <rect x="-130" y="20" width="30" height="8" rx="1" fill="#0d1e33"/>
+          <rect x="-90" y="20" width="30" height="8" rx="1" fill="#0d1e33"/>
+          <rect x="60" y="20" width="40" height="8" rx="1" fill="#0d1e33"/>
+
+          <!-- Anchor chain hawse -->
+          <circle cx="140" cy="24" r="4" fill="#0a1828"/>
+          <circle cx="140" cy="24" r="2" fill="#1a3050"/>
+
+          <!-- Superstructure base / bridge block -->
+          <rect x="-50" y="-50" width="110" height="70" rx="3" fill="#0f1e30"/>
+          <!-- Windows row -->
+          <rect x="-40" y="-45" width="90" height="18" rx="2" fill="#0a1828"/>
+          <!-- Bridge windows -->
+          <rect x="-35" y="-42" width="12" height="12" rx="1" fill="#1a3a5a" opacity="0.9"/>
+          <rect x="-18" y="-42" width="12" height="12" rx="1" fill="#1e4060" opacity="0.9"/>
+          <rect x="-1" y="-42" width="12" height="12" rx="1" fill="#1a3a5a" opacity="0.9"/>
+          <rect x="16" y="-42" width="12" height="12" rx="1" fill="#1e4060" opacity="0.9"/>
+          <rect x="33" y="-42" width="12" height="12" rx="1" fill="#1a3a5a" opacity="0.9"/>
+          <!-- Window glints -->
+          <rect x="-33" y="-41" width="4" height="3" rx="1" fill="rgba(100,160,220,0.3)"/>
+          <rect x="-16" y="-41" width="4" height="3" rx="1" fill="rgba(100,160,220,0.3)"/>
+          <rect x="1" y="-41" width="4" height="3" rx="1" fill="rgba(100,160,220,0.3)"/>
+          <rect x="18" y="-41" width="4" height="3" rx="1" fill="rgba(100,160,220,0.3)"/>
+          <rect x="35" y="-41" width="4" height="3" rx="1" fill="rgba(100,160,220,0.3)"/>
+
+          <!-- Navigation bridge wing (port) -->
+          <rect x="-80" y="-35" width="30" height="15" rx="1" fill="#0d1c2e"/>
+          <rect x="-78" y="-33" width="10" height="10" rx="1" fill="#1a3050" opacity="0.8"/>
+
+          <!-- Navigation bridge wing (starboard) -->
+          <rect x="60" y="-35" width="30" height="15" rx="1" fill="#0d1c2e"/>
+          <rect x="68" y="-33" width="10" height="10" rx="1" fill="#1a3050" opacity="0.8"/>
+
+          <!-- Funnel -->
+          <rect x="10" y="-95" width="28" height="50" rx="3" fill="#0d1c2e"/>
+          <rect x="8" y="-98" width="32" height="8" rx="2" fill="#162840"/>
+          <!-- Funnel band (company colours) -->
+          <rect x="10" y="-80" width="28" height="8" fill="#c8a84b" opacity="0.7"/>
+          <!-- Smoke -->
+          <ellipse cx="24" cy="-102" rx="8" ry="4" fill="#1a2030" opacity="0.4" filter="url(#blur4)"/>
+          <ellipse cx="20" cy="-114" rx="6" ry="3" fill="#1a2030" opacity="0.25" filter="url(#blur4)"/>
+
+          <!-- Radar mast -->
+          <line x1="0" y1="-50" x2="0" y2="-130" stroke="#1a2a40" stroke-width="3"/>
+          <!-- Spreaders -->
+          <line x1="-30" y1="-100" x2="30" y2="-100" stroke="#1a2a40" stroke-width="2"/>
+          <line x1="-20" y1="-115" x2="20" y2="-115" stroke="#1a2a40" stroke-width="1.5"/>
+          <!-- Top light -->
+          <circle cx="0" cy="-130" r="3" fill="#fff8d0" opacity="0.9"/>
+          <circle cx="0" cy="-130" r="6" fill="#ffe566" opacity="0.3" filter="url(#blur2)"/>
+          <!-- Radar -->
+          <rect x="-14" y="-108" width="28" height="7" rx="2" fill="#162840"/>
+
+          <!-- Navigation lights -->
+          <!-- Port (red) -->
+          <circle cx="-80" cy="-28" r="3" fill="#33ff66" opacity="0.85"/>
+          <circle cx="-80" cy="-28" r="6" fill="#33ff66" opacity="0.2" filter="url(#blur2)"/>
+          <!-- Starboard (green) -->
+          <circle cx="90" cy="-28" r="3" fill="#ff3333" opacity="0.85"/>
+          <circle cx="90" cy="-28" r="6" fill="#ff3333" opacity="0.2" filter="url(#blur2)"/>
+          <!-- Stern light (white) -->
+          <circle cx="-175" cy="40" r="2.5" fill="#ffffff" opacity="0.7"/>
+
+          <!-- *** SIGNAL LAMP on bridge wing port *** -->
+          <!-- Lamp body -->
+          <rect x="-88" y="-54" width="16" height="12" rx="2" fill="#162840"/>
+          <rect x="-86" y="-58" width="12" height="6" rx="1" fill="#1a3050"/>
+          <!-- Lamp lens OFF state -->
+          <circle id="lampOff" cx="-82" cy="-52" r="7" fill="#12202e" stroke="#1a3050" stroke-width="1.5"/>
+          <!-- Lamp glow (hidden when off) -->
+          <circle id="shipLampGlow" cx="-82" cy="-52" r="24" fill="url(#lampGlow)" filter="url(#blur4)"/>
+          <!-- Lamp lens ON state (on top) -->
+          <circle id="lampOn" cx="-82" cy="-52" r="7" fill="#12202e" stroke="#1a3050" stroke-width="1.5"/>
+
+          <!-- Signal beam -->
+          <path id="signalBeam" d="M-82,-52 L-300,-130 L-300,-20 Z" fill="url(#beamGrad)" opacity="0"/>
+
+          <!-- Lamp label line -->
+          <line x1="-82" y1="-60" x2="-82" y2="-75" stroke="#1a3050" stroke-width="1" stroke-dasharray="2,2"/>
+
+        </g>
+
+        <!-- Water surface -->
+        <rect x="0" y="318" width="900" height="162" fill="url(#waterGrad)"/>
+
+        <!-- Water shimmer top -->
+        <rect x="0" y="318" width="900" height="30" fill="url(#waterShimmer)"/>
+
+        <!-- Moon reflection -->
+        <ellipse cx="780" cy="335" rx="20" ry="5" fill="#c8c080" opacity="0.15" filter="url(#blur4)"/>
+        <rect x="760" y="318" width="40" height="50" fill="#c8c080" opacity="0.05" filter="url(#blur8)"/>
+
+        <!-- Wave groups -->
+        <g class="wave-group" opacity="0.5">
+          <path d="M0,328 Q30,322 60,328 Q90,334 120,328 Q150,322 180,328 Q210,334 240,328 Q270,322 300,328 Q330,334 360,328 Q390,322 420,328 Q450,334 480,328 Q510,322 540,328 Q570,334 600,328 Q630,322 660,328 Q690,334 720,328 Q750,322 780,328 Q810,334 840,328 Q870,322 900,328" stroke="#1a4070" stroke-width="1.5" fill="none"/>
+          <path d="M0,338 Q30,332 60,338 Q90,344 120,338 Q150,332 180,338 Q210,344 240,338 Q270,332 300,338 Q330,344 360,338 Q390,332 420,338 Q450,344 480,338 Q510,332 540,338 Q570,344 600,338 Q630,332 660,338 Q690,344 720,338 Q750,332 780,338 Q810,344 840,338 Q870,332 900,338" stroke="#1a4070" stroke-width="1" fill="none"/>
+        </g>
+        <g class="wave-group2" opacity="0.35">
+          <path d="M0,350 Q40,344 80,350 Q120,356 160,350 Q200,344 240,350 Q280,356 320,350 Q360,344 400,350 Q440,356 480,350 Q520,344 560,350 Q600,356 640,350 Q680,344 720,350 Q760,356 800,350 Q840,344 880,350 Q900,353 900,350" stroke="#1a4070" stroke-width="1" fill="none"/>
+        </g>
+
+        <!-- Ship hull reflection in water -->
+        <ellipse cx="320" cy="325" rx="160" ry="8" fill="#0d1e33" opacity="0.4" filter="url(#blur4)"/>
+
+        <!-- Foreground water dark -->
+        <rect x="0" y="420" width="900" height="60" fill="#040c18" opacity="0.6"/>
+
+      </svg>
+
+      <!-- LAMP INDICATOR OVERLAY -->
+      <div style="position:absolute;top:12px;left:12px;font-family:'Share Tech Mono',monospace;font-size:10px;letter-spacing:2px;color:var(--text-dim);background:rgba(0,0,0,0.5);padding:6px 10px;border:1px solid var(--border);border-radius:4px;">
+        BRIDGE SIGNAL LAMP
+      </div>
+    </div>
+
+    <!-- Scene bottom: current char display -->
+    <div class="scene-bottom">
+      <div class="morse-char-display">
+        <div class="current-char" id="currentChar">—</div>
+        <div class="current-morse-wrap">
+          <div class="current-morse" id="currentMorse"></div>
+          <div class="morse-elements" id="morseElements"></div>
+        </div>
+      </div>
+      <div class="status-bar">
+        <div class="status-row">
+          <div class="status-dot" id="statusDot"></div>
+          <span class="status-label">STATUS:</span>
+          <span class="status-value" id="statusText">READY</span>
+        </div>
+        <div class="status-row">
+          <span class="status-label">MODE:</span>
+          <span class="status-value" id="modeText">AUTO (A)</span>
+        </div>
+        <div class="manual-mode-banner" id="manualBanner">⚡ MANUAL KEYING MODE ACTIVE</div>
+        <div class="correction-notice" id="correctionNotice">CORRECTION (ICS): EEEEEE</div>
+      </div>
+    </div>
+
+    <!-- DECODE PANEL (manual mode only) -->
+    <div class="decode-panel" id="decodePanel">
+      <div class="decode-title">LIVE MORSE DECODER</div>
+      <div class="decode-input-row">
+        <div>
+          <div style="font-family:'Share Tech Mono',monospace;font-size:9px;color:var(--text-dim);letter-spacing:2px;margin-bottom:4px;">CURRENT SYMBOL</div>
+          <div class="decode-timing-bar" id="decodeTimingBar"></div>
+          <div class="decode-code" id="decodeCode" style="margin-top:4px;"></div>
+        </div>
+        <div class="decode-arrow">→</div>
+        <div>
+          <div style="font-family:'Share Tech Mono',monospace;font-size:9px;color:var(--text-dim);letter-spacing:2px;margin-bottom:4px;">DECODED</div>
+          <div class="decode-result" id="decodeResult">?</div>
+        </div>
+        <div style="flex:1;border-left:1px solid var(--border);padding-left:14px;">
+          <div style="font-family:'Share Tech Mono',monospace;font-size:9px;color:var(--text-dim);letter-spacing:2px;margin-bottom:4px;">MESSAGE</div>
+          <div class="decode-message" id="decodeMessage">_</div>
+        </div>
+      </div>
+      <div class="decode-hint">
+        DOT=1 UNIT &nbsp;|&nbsp; DASH=3 UNITS &nbsp;|&nbsp; INTRA-ELEMENT GAP=1 UNIT &nbsp;|&nbsp; LETTER GAP=3 UNITS &nbsp;|&nbsp; WORD GAP=7 UNITS (SPACE ADDED AFTER SILENCE) &nbsp;|&nbsp; [BACKSPACE] = CLEAR MESSAGE
+      </div>
+    </div>
+  </div>
+
+  <!-- =================== RIGHT PANEL =================== -->
+  <div class="right-panel">
+
+    <div class="mode-toggle">
+      <button class="mode-btn active" id="modeAutoBtn" onclick="setMode('auto')">MODE A<br>AUTO TX</button>
+      <button class="mode-btn" id="modeManualBtn" onclick="setMode('manual')">MODE B<br>MANUAL KEY</button>
+    </div>
+
+    <!-- Controls -->
+    <div class="panel-section">
+      <div class="panel-title">CONTROLS</div>
+      <div class="ctrl-row">
+        <button class="ctrl-btn play" onclick="playSelected()">▶ PLAY [↵]</button>
+        <button class="ctrl-btn" onclick="replayLast()">↺ REPLAY [SPC]</button>
+      </div>
+      <div class="ctrl-row">
+        <button class="ctrl-btn stop" onclick="stopSignal()">■ STOP [ESC]</button>
+        <button class="ctrl-btn sound-off" id="soundBtn" onclick="toggleSound()">♪ SOUND: OFF</button>
+      </div>
+      <div class="speed-row">
+        <span class="speed-label">SPEED:</span>
+        <input type="range" class="speed-slider" id="speedSlider" min="60" max="600" value="180" oninput="updateSpeed(this.value)">
+        <span class="speed-val" id="speedVal">180ms</span>
+      </div>
+    </div>
+
+    <!-- Keypad (auto mode) -->
+    <div class="panel-section" id="autoPanel">
+      <div class="panel-title">CHARACTER KEYPAD</div>
+      <div class="keypad-grid" id="keypadLetters"></div>
+      <div class="keypad-nums" id="keypadNums"></div>
+    </div>
+
+    <!-- Manual key (manual mode) -->
+    <div class="panel-section manual-key-section" id="manualPanel">
+      <div class="panel-title">MORSE KEY</div>
+      <div class="key-visual-wrap">
+        <div class="key-lever" id="keyLever"></div>
+        <div class="key-base"></div>
+      </div>
+      <div class="key-hint">
+        <strong>SPACE BAR</strong> = KEY<br>
+        HOLD → LIGHT + TONE ON<br>
+        RELEASE → LIGHT + TONE OFF
+      </div>
+    </div>
+
+    <!-- Morse reference -->
+    <div class="panel-section">
+      <div class="panel-title">MORSE REFERENCE</div>
+      <div class="ref-grid" id="refGrid"></div>
+    </div>
+
+    <!-- Shortcuts -->
+    <div class="panel-section">
+      <div class="panel-title">KEYBOARD (MODE A)</div>
+      <div class="shortcut-list">
+        <div class="shortcut-item"><span class="shortcut-key">A–Z/0–9</span><span class="shortcut-desc">Select</span></div>
+        <div class="shortcut-item"><span class="shortcut-key">ENTER</span><span class="shortcut-desc">Play</span></div>
+        <div class="shortcut-item"><span class="shortcut-key">SPACE</span><span class="shortcut-desc">Replay</span></div>
+        <div class="shortcut-item"><span class="shortcut-key">ESC</span><span class="shortcut-desc">Stop</span></div>
+        <div class="shortcut-item"><span class="shortcut-key">BKSP</span><span class="shortcut-desc">Correction</span></div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+// =====================================================
+// MORSE DATA
+// =====================================================
+const MORSE = {
+  A:'.-',B:'-...',C:'-.-.',D:'-..',E:'.',F:'..-.',G:'--.',
+  H:'....',I:'..',J:'.---',K:'-.-',L:'.-..',M:'--',N:'-.',
+  O:'---',P:'.--.',Q:'--.-',R:'.-.',S:'...',T:'-',U:'..-',
+  V:'...-',W:'.--',X:'-..-',Y:'-.--',Z:'--..',
+  '0':'-----','1':'.----','2':'..---','3':'...--','4':'....-',
+  '5':'.....','6':'-....','7':'--...','8':'---..','9':'----.'
+};
+// Reverse lookup
+const MORSE_REV = {};
+Object.entries(MORSE).forEach(([c,m]) => MORSE_REV[m] = c);
+
+// =====================================================
+// STATE
+// =====================================================
+let UNIT = 180;
+let soundEnabled = false;
+let currentMode = 'auto';
+let selectedChar = null;
+let lastChar = null;
+let isPlaying = false;
+let stopFlag = false;
+let audioCtx = null;
+let oscillator = null;
+let gainNode = null;
+
+// Manual key state
+let manualKeyDown = false;
+let keyDownTime = 0;
+let currentSymbolCode = ''; // dots/dashes being built for current letter
+let decodeMessage = '';
+let letterGapTimer = null;
+let wordGapTimer = null;
+let decodeElements = []; // {type:'dot'|'dash', active:false}
+let isActiveKey = false; // currently lit via space
+
+// =====================================================
+// TIMING
+// =====================================================
+function updateTimingDisplay() {
+  document.getElementById('t-unit').textContent = UNIT;
+  document.getElementById('t-dot').textContent = UNIT;
+  document.getElementById('t-dash').textContent = UNIT * 3;
+  document.getElementById('t-eg').textContent = UNIT;
+  document.getElementById('t-lg').textContent = UNIT * 3;
+  document.getElementById('t-wg').textContent = UNIT * 7;
+}
+function updateSpeed(val) {
+  UNIT = parseInt(val);
+  document.getElementById('speedVal').textContent = UNIT + 'ms';
+  updateTimingDisplay();
+}
+
+// =====================================================
+// AUDIO
+// =====================================================
+function initAudio() {
+  if (!audioCtx) {
+    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    gainNode = audioCtx.createGain();
+    gainNode.gain.value = 0;
+    gainNode.connect(audioCtx.destination);
+    oscillator = audioCtx.createOscillator();
+    oscillator.type = 'sine';
+    oscillator.frequency.value = 750;
+    oscillator.connect(gainNode);
+    oscillator.start();
+  }
+  if (audioCtx.state === 'suspended') audioCtx.resume();
+}
+function toneOn() {
+  if (!soundEnabled) return;
+  initAudio();
+  gainNode.gain.cancelScheduledValues(audioCtx.currentTime);
+  gainNode.gain.setTargetAtTime(0.3, audioCtx.currentTime, 0.003);
+}
+function toneOff() {
+  if (!audioCtx || !gainNode) return;
+  gainNode.gain.cancelScheduledValues(audioCtx.currentTime);
+  gainNode.gain.setTargetAtTime(0, audioCtx.currentTime, 0.005);
+}
+function toggleSound() {
+  if (!soundEnabled) { initAudio(); soundEnabled = true; }
+  else { soundEnabled = false; toneOff(); }
+  const btn = document.getElementById('soundBtn');
+  btn.textContent = soundEnabled ? '♪ SOUND: ON' : '♪ SOUND: OFF';
+  btn.className = 'ctrl-btn ' + (soundEnabled ? 'sound-on' : 'sound-off');
+}
+
+// =====================================================
+// LAMP
+// =====================================================
+function lampOn() {
+  // SVG lamp elements
+  document.getElementById('lampOn').setAttribute('fill', '#ffe566');
+  document.getElementById('lampOn').setAttribute('stroke', '#c8a84b');
+  document.getElementById('shipLampGlow').classList.add('on');
+  document.getElementById('signalBeam').classList.add('on');
+  document.getElementById('signalBeam').setAttribute('opacity', '0.55');
+}
+function lampOff() {
+  document.getElementById('lampOn').setAttribute('fill', '#12202e');
+  document.getElementById('lampOn').setAttribute('stroke', '#1a3050');
+  document.getElementById('shipLampGlow').classList.remove('on');
+  document.getElementById('signalBeam').classList.remove('on');
+  document.getElementById('signalBeam').setAttribute('opacity', '0');
+}
+
+// =====================================================
+// MORSE ELEMENT DISPLAY (auto mode)
+// =====================================================
+function buildMorseElements(code) {
+  const c = document.getElementById('morseElements');
+  c.innerHTML = '';
+  if (!code) return;
+  [...code].forEach((ch, i) => {
+    const el = document.createElement('div');
+    el.className = 'el ' + (ch === '.' ? 'dot' : 'dash');
+    el.dataset.index = i;
+    c.appendChild(el);
+  });
+}
+function activateMorseElement(index) {
+  document.querySelectorAll('#morseElements .el').forEach((el,i) => el.classList.toggle('active', i===index));
+}
+function clearMorseElements() {
+  document.querySelectorAll('#morseElements .el').forEach(el => el.classList.remove('active'));
+}
+
+// =====================================================
+// SLEEP
+// =====================================================
+function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
+
+// =====================================================
+// PLAY MORSE (auto mode)
+// =====================================================
+async function playMorse(code) {
+  isPlaying = true; stopFlag = false;
+  setStatus('TRANSMITTING', true);
+  for (let i = 0; i < code.length; i++) {
+    if (stopFlag) break;
+    activateMorseElement(i);
+    lampOn(); toneOn();
+    await sleep(code[i] === '.' ? UNIT : UNIT * 3);
+    lampOff(); toneOff();
+    if (stopFlag) break;
+    if (i < code.length - 1) await sleep(UNIT);
+  }
+  clearMorseElements(); lampOff(); toneOff();
+  isPlaying = false;
+  if (!stopFlag) setStatus('READY', false);
+}
+async function sendChar(char) {
+  const code = MORSE[char.toUpperCase()];
+  if (!code) return;
+  lastChar = char.toUpperCase();
+  document.getElementById('currentChar').textContent = char.toUpperCase();
+  document.getElementById('currentMorse').textContent = code;
+  buildMorseElements(code);
+  await playMorse(code);
+}
+
+// =====================================================
+// ICS CORRECTION
+// =====================================================
+async function sendCorrection() {
+  if (isPlaying) return;
+  document.getElementById('correctionNotice').classList.add('show');
+  setStatus('CORRECTION — ICS ERASE', true, 'warning');
+  document.getElementById('currentChar').textContent = 'ERR';
+  document.getElementById('currentMorse').textContent = '. . . . . .';
+  buildMorseElements('......');
+  for (let i = 0; i < 6; i++) {
+    if (stopFlag) break;
+    activateMorseElement(i);
+    lampOn(); toneOn();
+    await sleep(UNIT);
+    lampOff(); toneOff();
+    if (i < 5) await sleep(UNIT);
+  }
+  clearMorseElements(); lampOff(); toneOff();
+  document.getElementById('correctionNotice').classList.remove('show');
+  if (!stopFlag && lastChar) { await sleep(UNIT * 3); if (!stopFlag) await sendChar(lastChar); }
+}
+
+// =====================================================
+// PLAY CONTROLS
+// =====================================================
+function playSelected() {
+  if (currentMode !== 'auto' || isPlaying || !selectedChar) return;
+  if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+  sendChar(selectedChar);
+}
+function replayLast() {
+  if (currentMode !== 'auto' || isPlaying || !lastChar) return;
+  if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+  sendChar(lastChar);
+}
+function stopSignal() {
+  stopFlag = true; isPlaying = false;
+  lampOff(); toneOff();
+  clearMorseElements();
+  document.getElementById('correctionNotice').classList.remove('show');
+  setStatus('STOPPED', false);
+}
+
+// =====================================================
+// STATUS
+// =====================================================
+function setStatus(text, active, type='normal') {
+  document.getElementById('statusText').textContent = text;
+  const dot = document.getElementById('statusDot');
+  dot.className = 'status-dot' + (active ? (' ' + (type==='warning' ? 'warning' : 'active')) : '');
+}
+
+// =====================================================
+// MODE
+// =====================================================
+function setMode(mode) {
+  currentMode = mode;
+  if (isPlaying) stopSignal();
+  // Clear manual state
+  clearManualState();
+  document.getElementById('modeAutoBtn').classList.toggle('active', mode === 'auto');
+  document.getElementById('modeManualBtn').classList.toggle('active', mode === 'manual');
+  document.getElementById('autoPanel').style.display = mode === 'auto' ? '' : 'none';
+  document.getElementById('manualPanel').classList.toggle('show', mode === 'manual');
+  document.getElementById('modeText').textContent = mode === 'auto' ? 'AUTO (A)' : 'MANUAL (B)';
+  document.getElementById('manualBanner').classList.toggle('show', mode === 'manual');
+  document.getElementById('decodePanel').classList.toggle('show', mode === 'manual');
+
+  if (mode === 'manual') {
+    document.getElementById('currentChar').textContent = '—';
+    document.getElementById('currentMorse').textContent = '';
+    buildMorseElements('');
+    setStatus('MANUAL KEY READY', false);
+    updateDecodeDisplay();
+  } else {
+    setStatus('READY', false);
+  }
+}
+
+// =====================================================
+// SELECT CHAR (auto)
+// =====================================================
+function selectChar(char) {
+  if (currentMode !== 'auto') return;
+  selectedChar = char;
+  document.getElementById('currentChar').textContent = char;
+  document.getElementById('currentMorse').textContent = MORSE[char] || '';
+  buildMorseElements(MORSE[char] || '');
+  clearMorseElements();
+  document.querySelectorAll('.key-btn').forEach(b => b.classList.toggle('active', b.dataset.char === char));
+}
+
+// =====================================================
+// BUILD KEYPAD
+// =====================================================
+function buildKeypad() {
+  const lGrid = document.getElementById('keypadLetters');
+  const nGrid = document.getElementById('keypadNums');
+  'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('').forEach(c => {
+    const btn = document.createElement('button');
+    btn.className = 'key-btn'; btn.dataset.char = c;
+    btn.innerHTML = c + '<span class="key-morse">' + MORSE[c] + '</span>';
+    btn.onclick = () => selectChar(c);
+    lGrid.appendChild(btn);
+  });
+  '0123456789'.split('').forEach(c => {
+    const btn = document.createElement('button');
+    btn.className = 'key-btn'; btn.dataset.char = c;
+    btn.style.fontSize = '12px';
+    btn.innerHTML = c + '<span class="key-morse">' + MORSE[c] + '</span>';
+    btn.onclick = () => selectChar(c);
+    nGrid.appendChild(btn);
+  });
+}
+
+function buildReference() {
+  const grid = document.getElementById('refGrid');
+  Object.entries(MORSE).forEach(([c,m]) => {
+    const item = document.createElement('div');
+    item.className = 'ref-item';
+    item.innerHTML = '<span class="ref-char">' + c + '</span><span>' + m + '</span>';
+    grid.appendChild(item);
+  });
+}
+
+// =====================================================
+// MANUAL MORSE KEY — LIVE DECODE
+// =====================================================
+// Decode logic:
+// - Measure keydown duration → dot if < 2*UNIT, dash if >= 2*UNIT
+// - After keyup, start letter-gap timer (3 units): if expires → commit letter
+// - Start word-gap timer (7 units): if expires → add word space
+
+function clearManualState() {
+  clearTimeout(letterGapTimer);
+  clearTimeout(wordGapTimer);
+  letterGapTimer = null; wordGapTimer = null;
+  currentSymbolCode = '';
+  decodeElements = [];
+  isActiveKey = false;
+  manualKeyDown = false;
+  lampOff(); toneOff();
+  if (document.getElementById('keyLever')) document.getElementById('keyLever').classList.remove('pressed');
+  updateDecodeDisplay();
+}
+
+function manualKeyPress() {
+  if (currentMode !== 'manual' || manualKeyDown) return;
+  manualKeyDown = true;
+  isActiveKey = true;
+  keyDownTime = performance.now();
+  // Cancel gap timers
+  clearTimeout(letterGapTimer); letterGapTimer = null;
+  clearTimeout(wordGapTimer); wordGapTimer = null;
+
+  if (!audioCtx) initAudio();
+  if (audioCtx.state === 'suspended') audioCtx.resume();
+  lampOn(); toneOn();
+  document.getElementById('keyLever').classList.add('pressed');
+  setStatus('KEYING', true);
+}
+
+function manualKeyRelease() {
+  if (!manualKeyDown) return;
+  manualKeyDown = false;
+  isActiveKey = false;
+  lampOff(); toneOff();
+  document.getElementById('keyLever').classList.remove('pressed');
+  setStatus('MANUAL KEY READY', false);
+
+  const duration = performance.now() - keyDownTime;
+  const symbol = duration < UNIT * 2 ? '.' : '-';
+  currentSymbolCode += symbol;
+
+  // Add visual element
+  decodeElements.push({ type: symbol === '.' ? 'dot' : 'dash' });
+  updateDecodeDisplay();
+
+  // Start letter/word gap timers (International Morse timing)
+// - If silence reaches 3 units after last key-up: commit the current letter
+// - If silence reaches 7 units after last key-up: insert a word space
+clearTimeout(letterGapTimer);
+clearTimeout(wordGapTimer);
+
+letterGapTimer = setTimeout(() => {
+  commitLetter();
+}, UNIT * 3);
+
+wordGapTimer = setTimeout(() => {
+  // Ensure any pending letter is committed before spacing
+  if (currentSymbolCode) commitLetter();
+  addWordSpace();
+}, UNIT * 7);
+}
+
+function commitLetter() {
+  if (!currentSymbolCode) return;
+  const decoded = MORSE_REV[currentSymbolCode] || '?';
+  decodeMessage += decoded;
+  // Reset for next letter
+  currentSymbolCode = '';
+  decodeElements = [];
+  document.getElementById('decodeResult').textContent = decoded;
+  document.getElementById('decodeMessage').textContent = decodeMessage || '_';
+  updateDecodeDisplay();
+}
+
+function addWordSpace() {
+  // Word separation in International Morse is a pause of 7 units.
+  // We insert an actual space character into the decoded message.
+  if (decodeMessage && decodeMessage[decodeMessage.length-1] !== ' ') {
+    decodeMessage += ' ';
+    document.getElementById('decodeMessage').textContent = decodeMessage;
+    // Brief feedback so the student knows a word break was recognised
+    setStatus('WORD SPACE (7 UNITS)', true, 'warning');
+    setTimeout(() => {
+      if (currentMode === 'manual' && !manualKeyDown) setStatus('MANUAL KEY READY', false);
+    }, 450);
+  }
+}
+
+function updateDecodeDisplay() {
+  // Update timing bar
+  const bar = document.getElementById('decodeTimingBar');
+  bar.innerHTML = '';
+  decodeElements.forEach((el, i) => {
+    const div = document.createElement('div');
+    div.className = 'decode-el ' + el.type + (el.active ? ' active' : '');
+    bar.appendChild(div);
+    if (i < decodeElements.length - 1) {
+      const gap = document.createElement('div');
+      gap.className = 'decode-el gap-marker';
+      bar.appendChild(gap);
+    }
+  });
+  // If currently keying, show active element
+  if (isActiveKey) {
+    const els = bar.querySelectorAll('.decode-el:not(.gap-marker)');
+    if (els.length > 0) els[els.length - 1].classList.add('active');
+  }
+  // Update code display
+  document.getElementById('decodeCode').textContent = currentSymbolCode;
+  // Update result
+  if (currentSymbolCode) {
+    const guess = MORSE_REV[currentSymbolCode];
+    document.getElementById('decodeResult').textContent = guess || '?';
+  } else if (!decodeMessage) {
+    document.getElementById('decodeResult').textContent = '?';
+  }
+}
+
+// Update the active element visually while key is held
+setInterval(() => {
+  if (isActiveKey && currentMode === 'manual') {
+    const bar = document.getElementById('decodeTimingBar');
+    const els = bar.querySelectorAll('.decode-el:not(.gap-marker)');
+    // Update last element class based on duration so far
+    const duration = performance.now() - keyDownTime;
+    const isDash = duration >= UNIT * 2;
+    if (els.length > 0) {
+      const last = els[els.length - 1];
+      if (isDash) {
+        last.classList.remove('dot'); last.classList.add('dash');
+      } else {
+        last.classList.remove('dash'); last.classList.add('dot');
+      }
+      last.classList.add('active');
+    }
+    // Also update code prediction
+    const sym = isDash ? '-' : '.';
+    const tentative = currentSymbolCode.slice(0, -1) + sym;
+    const guess = MORSE_REV[tentative] || MORSE_REV[currentSymbolCode] || '?';
+    document.getElementById('decodeResult').textContent = guess;
+    document.getElementById('decodeCode').textContent = tentative;
+  }
+}, 50);
+
+// =====================================================
+// KEYBOARD HANDLING
+// =====================================================
+document.addEventListener('keydown', (e) => {
+  if (currentMode === 'manual' && e.code === 'Space') {
+    e.preventDefault();
+    if (!manualKeyDown) manualKeyPress();
+    return;
+  }
+  if (currentMode === 'manual' && e.key === 'Backspace') {
+    e.preventDefault();
+    // Clear message
+    decodeMessage = '';
+    currentSymbolCode = '';
+    decodeElements = [];
+    document.getElementById('decodeMessage').textContent = '_';
+    document.getElementById('decodeResult').textContent = '?';
+    document.getElementById('decodeCode').textContent = '';
+    updateDecodeDisplay();
+    return;
+  }
+  if (currentMode === 'auto') {
+    const key = e.key.toUpperCase();
+    if (e.code === 'Space') { e.preventDefault(); replayLast(); return; }
+    if (e.key === 'Enter') { e.preventDefault(); playSelected(); return; }
+    if (e.key === 'Escape') { e.preventDefault(); stopSignal(); return; }
+    if (e.key === 'Backspace') { e.preventDefault(); sendCorrection(); return; }
+    if (MORSE[key] && !isPlaying) { selectChar(key); return; }
+  }
+});
+
+document.addEventListener('keyup', (e) => {
+  if (currentMode === 'manual' && e.code === 'Space') {
+    e.preventDefault();
+    manualKeyRelease();
+  }
+});
+
+window.addEventListener('keydown', e => { if (e.code === 'Space') e.preventDefault(); }, { passive: false });
+
+// =====================================================
+// LEVER MOUSE/TOUCH
+// =====================================================
+const lever = document.getElementById('keyLever');
+lever.addEventListener('mousedown', e => { e.preventDefault(); manualKeyPress(); });
+window.addEventListener('mouseup', () => { if (manualKeyDown && currentMode==='manual') manualKeyRelease(); });
+lever.addEventListener('touchstart', e => { e.preventDefault(); manualKeyPress(); }, { passive: false });
+window.addEventListener('touchend', () => { if (manualKeyDown && currentMode==='manual') manualKeyRelease(); });
+
+// =====================================================
+// INIT
+// =====================================================
+buildKeypad();
+buildReference();
+updateTimingDisplay();
+setMode('auto');
+</script>
+</body>
+</html>

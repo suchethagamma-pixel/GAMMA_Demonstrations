@@ -1,0 +1,1404 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Maritime Morse Signal Trainer</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Bebas+Neue&family=Oxanium:wght@300;400;600;700;800&display=swap');
+
+:root {
+  --unit: 180;
+  --navy: #05101f;
+  --navy-mid: #081828;
+  --navy-panel: #0a1e30;
+  --navy-card: #0d2238;
+  --steel: #1a3a5c;
+  --steel-light: #244d75;
+  --gold: #c9a84c;
+  --gold-light: #edc96a;
+  --gold-dim: #7a6030;
+  --amber: #ff9500;
+  --signal-off: #0d1e2e;
+  --red: #d93535;
+  --red-dim: #5a1a1a;
+  --green: #28c96a;
+  --green-dim: #0f4a28;
+  --cyan: #28b8d4;
+  --text: #b8cfe8;
+  --text-bright: #ddeeff;
+  --text-dim: #3a5a7a;
+  --border: #142a42;
+  --border-bright: #1e3f60;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { height: 100%; overflow: hidden; background: var(--navy); color: var(--text); font-family: 'Oxanium', sans-serif; }
+
+/* ── HEADER ── */
+#header {
+  height: 52px;
+  background: linear-gradient(90deg, #030c18 0%, #081828 60%, #030c18 100%);
+  border-bottom: 1px solid var(--gold-dim);
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 0 20px; flex-shrink: 0; position: relative; z-index: 20;
+}
+#header::after {
+  content: ''; position: absolute; bottom: -3px; left: 0; right: 0; height: 1px;
+  background: linear-gradient(90deg, transparent, var(--gold), transparent);
+}
+.hd-left { display: flex; align-items: baseline; gap: 12px; }
+.hd-title { font-family: 'Bebas Neue', cursive; font-size: 22px; letter-spacing: 4px; color: #fff; }
+.hd-title span { color: var(--gold); }
+.hd-sub { font-family: 'Share Tech Mono', monospace; font-size: 9px; color: var(--text-dim); letter-spacing: 3px; }
+.hd-timing { font-family: 'Share Tech Mono', monospace; font-size: 9px; color: var(--text-dim); text-align: right; line-height: 1.9; }
+.hd-timing span { color: var(--gold); }
+.hd-center { display: flex; gap: 4px; }
+
+/* ── MODE TABS ── */
+.mode-tab {
+  padding: 6px 18px; border: 1px solid var(--border); border-radius: 3px;
+  background: transparent; color: var(--text-dim);
+  font-family: 'Oxanium', sans-serif; font-size: 11px; font-weight: 700;
+  letter-spacing: 2px; cursor: pointer; text-transform: uppercase;
+  transition: all .2s;
+}
+.mode-tab.active { background: var(--steel); border-color: var(--gold); color: var(--gold); }
+.mode-tab:hover:not(.active) { border-color: var(--steel-light); color: var(--text); }
+
+/* ── LAYOUT ── */
+#app { display: flex; height: calc(100vh - 52px); overflow: hidden; }
+
+/* ── LEFT: SCENE ── */
+#scene-col {
+  flex: 1; display: flex; flex-direction: column; overflow: hidden; position: relative;
+}
+#scene-wrap { flex: 1; position: relative; overflow: hidden; min-height: 0; }
+#scene-wrap svg { width: 100%; height: 100%; display: block; }
+
+/* SVG animations */
+.star { animation: twinkle 3s ease-in-out infinite; }
+.star:nth-child(3n+1) { animation-delay: .8s; }
+.star:nth-child(3n+2) { animation-delay: 1.7s; }
+@keyframes twinkle { 0%,100%{opacity:.8} 50%{opacity:.15} }
+.wavea { animation: wv 5s ease-in-out infinite; }
+.waveb { animation: wv 7s ease-in-out infinite reverse; }
+@keyframes wv { 0%,100%{transform:translateX(0)} 50%{transform:translateX(-10px)} }
+
+/* ── LAMP overlay indicator ── */
+#lamp-badge {
+  position: absolute; top: 10px; left: 10px;
+  font-family: 'Share Tech Mono', monospace; font-size: 9px; letter-spacing: 2px;
+  color: var(--text-dim); background: rgba(0,0,0,.6);
+  padding: 5px 10px; border: 1px solid var(--border); border-radius: 3px;
+}
+
+/* ── BOTTOM INFO BAR ── */
+#info-bar {
+  background: rgba(5,14,28,.92); border-top: 1px solid var(--border);
+  padding: 10px 16px; display: flex; gap: 16px; align-items: center; flex-shrink: 0;
+  min-height: 66px;
+}
+.ib-char { font-family: 'Bebas Neue', cursive; font-size: 56px; color: var(--gold); line-height: 1; min-width: 44px; text-align: center; }
+.ib-morse-wrap { flex: 1; }
+.ib-morse { font-family: 'Share Tech Mono', monospace; font-size: 18px; letter-spacing: 5px; color: var(--text); }
+.ib-elements { display: flex; gap: 4px; margin-top: 5px; flex-wrap: wrap; align-items: center; }
+.mel { border-radius: 50%; background: var(--signal-off); border: 1.5px solid var(--border); transition: background 40ms, box-shadow 40ms; }
+.mel.dot { width: 11px; height: 11px; }
+.mel.dash { width: 30px; height: 11px; border-radius: 6px; }
+.mel.lit { background: #ffe566; border-color: var(--gold); box-shadow: 0 0 7px rgba(255,200,0,.7); }
+.ib-status { min-width: 170px; font-family: 'Share Tech Mono', monospace; font-size: 10px; display: flex; flex-direction: column; gap: 5px; }
+.st-row { display: flex; align-items: center; gap: 7px; }
+.st-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--text-dim); flex-shrink: 0; }
+.st-dot.on { background: var(--green); box-shadow: 0 0 5px var(--green); }
+.st-dot.warn { background: var(--amber); box-shadow: 0 0 5px var(--amber); }
+.st-dot.err { background: var(--red); box-shadow: 0 0 5px var(--red); }
+.st-lbl { color: var(--text-dim); }
+.st-val { color: var(--text); }
+
+/* banners */
+.banner { display: none; font-family: 'Share Tech Mono', monospace; font-size: 9px; letter-spacing: 2px; padding: 3px 8px; border-radius: 2px; }
+.banner.show { display: inline-block; }
+.banner-amber { color: var(--amber); border: 1px solid var(--amber); background: rgba(255,149,0,.1); animation: pulseA 1.5s infinite; }
+.banner-red { color: var(--red); border: 1px solid var(--red); background: rgba(217,53,53,.1); }
+.banner-green { color: var(--green); border: 1px solid var(--green); background: rgba(40,201,106,.1); }
+@keyframes pulseA { 0%,100%{opacity:1} 50%{opacity:.4} }
+
+/* ── RIGHT PANEL ── */
+#right-col {
+  width: 310px; flex-shrink: 0;
+  background: linear-gradient(180deg, #06111f 0%, var(--navy-mid) 100%);
+  border-left: 1px solid var(--border);
+  display: flex; flex-direction: column; overflow-y: auto; overflow-x: hidden;
+}
+.rp-section { padding: 12px 14px; border-bottom: 1px solid var(--border); }
+.rp-title { font-family: 'Share Tech Mono', monospace; font-size: 9px; letter-spacing: 3px; color: var(--text-dim); margin-bottom: 10px; }
+
+/* sound + speed row */
+.ctrl-row { display: flex; gap: 6px; margin-bottom: 6px; }
+.cbtn {
+  flex: 1; padding: 8px 6px; border: 1px solid var(--border); border-radius: 4px;
+  background: rgba(255,255,255,.02); color: var(--text);
+  font-family: 'Oxanium', sans-serif; font-size: 11px; font-weight: 700;
+  letter-spacing: 1px; cursor: pointer; transition: all .12s; text-transform: uppercase;
+}
+.cbtn:hover { background: rgba(255,255,255,.07); border-color: var(--steel-light); }
+.cbtn:active { transform: scale(.97); }
+.cbtn.gold { border-color: var(--gold); color: var(--gold); }
+.cbtn.gold:hover { background: rgba(201,168,76,.1); }
+.cbtn.red { border-color: var(--red); color: var(--red); }
+.cbtn.red:hover { background: rgba(217,53,53,.1); }
+.cbtn.green { border-color: var(--green); color: var(--green); }
+.cbtn.green:hover { background: rgba(40,201,106,.1); }
+.cbtn.dim { border-color: var(--text-dim); color: var(--text-dim); }
+
+.speed-row { display: flex; align-items: center; gap: 8px; }
+.speed-lbl { font-family: 'Share Tech Mono', monospace; font-size: 9px; color: var(--text-dim); white-space: nowrap; }
+.speed-slider { flex: 1; -webkit-appearance: none; height: 3px; background: var(--border); border-radius: 2px; outline: none; }
+.speed-slider::-webkit-slider-thumb { -webkit-appearance: none; width: 12px; height: 12px; border-radius: 50%; background: var(--gold); cursor: pointer; }
+.speed-val { font-family: 'Share Tech Mono', monospace; font-size: 10px; color: var(--gold); min-width: 40px; text-align: right; }
+
+/* ── MODE 1: TRANSMIT ── */
+#m1-panel { display: none; }
+#m1-panel.active { display: block; }
+
+.phrase-input-wrap { display: flex; gap: 6px; margin-bottom: 8px; }
+.phrase-input {
+  flex: 1; background: rgba(0,0,0,.4); border: 1px solid var(--border); border-radius: 4px;
+  color: var(--text-bright); font-family: 'Oxanium', sans-serif; font-size: 13px; font-weight: 600;
+  padding: 8px 10px; letter-spacing: 2px; outline: none; text-transform: uppercase;
+}
+.phrase-input:focus { border-color: var(--gold); }
+.phrase-input::placeholder { color: var(--text-dim); letter-spacing: 1px; text-transform: none; font-size: 11px; }
+
+.m1-key-visual { display: flex; flex-direction: column; align-items: center; gap: 5px; padding: 8px 0; }
+.key-lever {
+  width: 90px; height: 14px; border-radius: 7px;
+  background: linear-gradient(180deg, #4a4a4a, #222);
+  border: 2px solid #555;
+  box-shadow: 0 4px 10px rgba(0,0,0,.7), inset 0 1px 3px rgba(255,255,255,.07);
+  transition: transform 60ms, background 60ms, box-shadow 60ms, border-color 60ms;
+  cursor: pointer; user-select: none;
+}
+.key-lever.down {
+  transform: scaleY(.7) translateY(2px);
+  background: linear-gradient(180deg, var(--gold), #9a7020);
+  border-color: var(--gold);
+  box-shadow: 0 1px 4px rgba(0,0,0,.6), 0 0 14px rgba(255,200,0,.5);
+}
+.key-base { width: 140px; height: 9px; border-radius: 5px; background: linear-gradient(180deg, #2a2a2a, #141414); border: 2px solid #333; }
+
+/* M1 decode live */
+.m1-live {
+  background: rgba(0,0,0,.35); border: 1px solid var(--border); border-radius: 4px;
+  padding: 10px 12px; margin-bottom: 8px; min-height: 64px;
+}
+.m1-live-title { font-family: 'Share Tech Mono', monospace; font-size: 8px; letter-spacing: 2px; color: var(--text-dim); margin-bottom: 6px; }
+.m1-live-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.m1-sym-bar { display: flex; gap: 3px; align-items: center; min-height: 14px; }
+.m1-sel { font-family: 'Share Tech Mono', monospace; font-size: 13px; color: var(--text); letter-spacing: 3px; min-width: 60px; }
+.m1-arrow { color: var(--text-dim); font-size: 14px; }
+.m1-decoded-char { font-family: 'Bebas Neue', cursive; font-size: 30px; color: var(--gold); line-height: 1; min-width: 24px; }
+.m1-message-box {
+  background: rgba(0,0,0,.3); border: 1px solid var(--border); border-radius: 3px;
+  padding: 8px 10px; font-family: 'Share Tech Mono', monospace; font-size: 11px;
+  color: var(--cyan); letter-spacing: 3px; min-height: 30px; word-break: break-all;
+  line-height: 1.6;
+}
+.m1-hint { font-family: 'Share Tech Mono', monospace; font-size: 8px; color: var(--text-dim); letter-spacing: 1px; line-height: 1.8; margin-top: 6px; }
+.m1-hint strong { color: var(--gold); }
+
+/* M1 result */
+.m1-result { display: none; }
+.m1-result.show { display: block; }
+.result-card {
+  border-radius: 4px; padding: 10px 12px; margin-bottom: 6px;
+  border: 1px solid var(--border);
+}
+.rc-phrase { font-family: 'Share Tech Mono', monospace; font-size: 10px; letter-spacing: 2px; margin-bottom: 4px; }
+.rc-lbl { color: var(--text-dim); }
+.rc-val { color: var(--text-bright); }
+.rc-expected { color: var(--gold); }
+.rc-received { color: var(--cyan); }
+.char-compare { display: flex; flex-wrap: wrap; gap: 4px; margin: 6px 0; }
+.cc-item { display: flex; flex-direction: column; align-items: center; gap: 1px; }
+.cc-char { font-family: 'Bebas Neue', cursive; font-size: 18px; line-height: 1; }
+.cc-char.correct { color: var(--green); }
+.cc-char.wrong { color: var(--red); }
+.cc-char.missing { color: var(--text-dim); }
+.cc-indicator { width: 6px; height: 6px; border-radius: 50%; }
+.cc-indicator.correct { background: var(--green); }
+.cc-indicator.wrong { background: var(--red); }
+.cc-indicator.missing { background: var(--text-dim); }
+.score-row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-top: 6px; }
+.score-pill {
+  padding: 3px 10px; border-radius: 12px; font-family: 'Share Tech Mono', monospace; font-size: 10px;
+  letter-spacing: 1px; border: 1px solid;
+}
+.sp-green { color: var(--green); border-color: var(--green); background: rgba(40,201,106,.08); }
+.sp-red { color: var(--red); border-color: var(--red); background: rgba(217,53,53,.08); }
+.sp-gold { color: var(--gold); border-color: var(--gold); background: rgba(201,168,76,.08); }
+
+/* Timing feedback */
+.timing-feedback { margin-top: 6px; }
+.tf-row { display: flex; align-items: center; gap: 8px; margin-bottom: 3px; font-family: 'Share Tech Mono', monospace; font-size: 9px; }
+.tf-lbl { color: var(--text-dim); min-width: 60px; }
+.tf-bar-wrap { flex: 1; background: var(--border); border-radius: 2px; height: 6px; overflow: hidden; }
+.tf-bar { height: 100%; border-radius: 2px; transition: width .4s; }
+.tf-ideal { color: var(--green); }
+.tf-fast { color: var(--amber); }
+.tf-slow { color: var(--cyan); }
+.tf-val { min-width: 50px; text-align: right; }
+
+/* session tally */
+.tally-row { display: flex; gap: 8px; align-items: center; }
+.tally-box { flex: 1; background: rgba(0,0,0,.3); border-radius: 4px; padding: 8px; text-align: center; border: 1px solid var(--border); }
+.tally-num { font-family: 'Bebas Neue', cursive; font-size: 28px; line-height: 1; }
+.tally-lbl { font-family: 'Share Tech Mono', monospace; font-size: 8px; color: var(--text-dim); letter-spacing: 1px; }
+.tally-num.tg { color: var(--green); }
+.tally-num.tr { color: var(--red); }
+.tally-num.ta { color: var(--gold); }
+
+/* ── MODE 2: RECEIVE ── */
+#m2-panel { display: none; }
+#m2-panel.active { display: block; }
+
+.m2-phrase-row { display: flex; gap: 6px; margin-bottom: 8px; }
+.m2-input {
+  flex: 1; background: rgba(0,0,0,.4); border: 1px solid var(--border); border-radius: 4px;
+  color: var(--gold); font-family: 'Oxanium', sans-serif; font-size: 14px; font-weight: 700;
+  padding: 8px 10px; letter-spacing: 3px; outline: none; text-transform: uppercase;
+}
+.m2-input:focus { border-color: var(--gold); }
+.m2-input::placeholder { color: var(--text-dim); letter-spacing: 1px; text-transform: none; font-size: 11px; font-weight: 400; }
+
+.m2-phrase-src {
+  background: rgba(0,0,0,.3); border: 1px solid var(--border); border-radius: 4px;
+  padding: 8px 10px; margin-bottom: 8px; min-height: 32px;
+  font-family: 'Share Tech Mono', monospace; font-size: 10px; letter-spacing: 2px; color: var(--text-dim);
+}
+.m2-phrase-src.revealed { color: var(--gold-light); border-color: var(--gold-dim); }
+
+.m2-progress {
+  display: flex; align-items: center; gap: 8px; margin-bottom: 8px;
+  font-family: 'Share Tech Mono', monospace; font-size: 10px;
+}
+.m2-prog-bar-wrap { flex: 1; background: var(--border); border-radius: 2px; height: 4px; }
+.m2-prog-bar { height: 4px; border-radius: 2px; background: var(--gold); transition: width .3s; }
+.m2-prog-lbl { color: var(--text-dim); white-space: nowrap; }
+
+/* answer compare for m2 */
+.m2-answer-compare { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
+.m2-word { display: flex; gap: 2px; }
+.m2-cc { display: flex; flex-direction: column; align-items: center; gap: 1px; }
+.m2-cc-char { font-family: 'Share Tech Mono', monospace; font-size: 12px; font-weight: 700; }
+.m2-cc-char.correct { color: var(--green); }
+.m2-cc-char.wrong { color: var(--red); }
+.m2-cc-char.missing { color: var(--text-dim); opacity: .5; }
+.m2-cc-dot { width: 4px; height: 4px; border-radius: 50%; }
+.m2-cc-dot.correct { background: var(--green); }
+.m2-cc-dot.wrong { background: var(--red); }
+.m2-cc-dot.missing { background: var(--text-dim); }
+
+/* speed chooser */
+.speed-choose { display: flex; gap: 4px; flex-wrap: wrap; margin-bottom: 8px; }
+.spd-btn {
+  padding: 5px 10px; border: 1px solid var(--border); border-radius: 3px;
+  background: transparent; color: var(--text-dim);
+  font-family: 'Share Tech Mono', monospace; font-size: 9px; cursor: pointer; transition: all .15s;
+}
+.spd-btn.active { background: var(--steel); border-color: var(--gold); color: var(--gold); }
+.spd-btn:hover:not(.active) { border-color: var(--steel-light); color: var(--text); }
+
+/* ref grid */
+.ref-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(50px,1fr)); gap: 2px; }
+.ref-item { display: flex; gap: 3px; font-family: 'Share Tech Mono', monospace; font-size: 8px; color: var(--text-dim); }
+.ref-c { color: var(--gold); font-size: 9px; }
+
+/* scrollbar */
+::-webkit-scrollbar { width: 3px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+/* de-el on decode bar */
+.de-el { border-radius: 3px; background: var(--signal-off); border: 1px solid var(--border); height: 13px; }
+.de-el.dot { width: 10px; }
+.de-el.dash { width: 26px; }
+.de-el.lit { background: #ffe566; border-color: var(--gold); box-shadow: 0 0 5px rgba(255,200,0,.6); }
+.de-gap { width: 3px; }
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<div id="header">
+  <div class="hd-left">
+    <div class="hd-title">MARITIME <span>MORSE</span> TRAINER</div>
+    <div class="hd-sub">ICS VISUAL SIGNALLING</div>
+  </div>
+  <div class="hd-center">
+    <button class="mode-tab active" id="tab1" onclick="switchMode(1)">MODE 1 — TRANSMIT</button>
+    <button class="mode-tab" id="tab2" onclick="switchMode(2)">MODE 2 — RECEIVE</button>
+  </div>
+  <div class="hd-timing">
+    DOT=<span id="t-dot">180</span>ms &nbsp; DASH=<span id="t-dash">540</span>ms &nbsp; ELEM=<span id="t-eg">180</span>ms<br>
+    LETTER=<span id="t-lg">540</span>ms &nbsp; WORD=<span id="t-wg">1260</span>ms &nbsp; UNIT=<span id="t-unit">180</span>ms
+  </div>
+</div>
+
+<!-- APP -->
+<div id="app">
+
+  <!-- ──────── SCENE ──────── -->
+  <div id="scene-col">
+    <div id="scene-wrap">
+      <svg id="mainSvg" viewBox="0 0 860 400" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <linearGradient id="skyG" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#020810"/>
+            <stop offset="55%" stop-color="#06101e"/>
+            <stop offset="100%" stop-color="#091525"/>
+          </linearGradient>
+          <linearGradient id="waterG" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#091d35"/>
+            <stop offset="100%" stop-color="#030c18"/>
+          </linearGradient>
+          <linearGradient id="hullG" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#152535"/>
+            <stop offset="100%" stop-color="#0a1520"/>
+          </linearGradient>
+          <radialGradient id="lampGlowG" cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stop-color="#ffe566" stop-opacity="1"/>
+            <stop offset="35%" stop-color="#ffaa00" stop-opacity=".6"/>
+            <stop offset="100%" stop-color="#ff8800" stop-opacity="0"/>
+          </radialGradient>
+          <radialGradient id="moonG" cx="35%" cy="35%" r="55%">
+            <stop offset="0%" stop-color="#f0ecd8"/>
+            <stop offset="100%" stop-color="#bab49a"/>
+          </radialGradient>
+          <radialGradient id="moonHalo" cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stop-color="#ddd8b8" stop-opacity=".2"/>
+            <stop offset="100%" stop-color="#ddd8b8" stop-opacity="0"/>
+          </radialGradient>
+          <linearGradient id="beamG" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0%" stop-color="#ffe566" stop-opacity=".85"/>
+            <stop offset="100%" stop-color="#ffe566" stop-opacity="0"/>
+          </linearGradient>
+          <filter id="glow3"><feGaussianBlur stdDeviation="3"/></filter>
+          <filter id="glow6"><feGaussianBlur stdDeviation="6"/></filter>
+          <filter id="glow10"><feGaussianBlur stdDeviation="10"/></filter>
+          <filter id="glow1"><feGaussianBlur stdDeviation="1.5"/></filter>
+        </defs>
+
+        <!-- Sky -->
+        <rect width="860" height="400" fill="url(#skyG)"/>
+
+        <!-- Stars -->
+        <g>
+          <circle class="star" cx="40" cy="22" r="1" fill="white" opacity=".7"/>
+          <circle class="star" cx="95" cy="11" r="1.2" fill="white" opacity=".85"/>
+          <circle class="star" cx="160" cy="38" r=".8" fill="white" opacity=".5"/>
+          <circle class="star" cx="230" cy="17" r="1.1" fill="white" opacity=".75"/>
+          <circle class="star" cx="310" cy="8" r=".8" fill="#e8e8ff" opacity=".6"/>
+          <circle class="star" cx="390" cy="29" r="1" fill="white" opacity=".7"/>
+          <circle class="star" cx="455" cy="6" r=".9" fill="white" opacity=".65"/>
+          <circle class="star" cx="530" cy="24" r="1.2" fill="#fff8e8" opacity=".8"/>
+          <circle class="star" cx="610" cy="12" r=".8" fill="white" opacity=".55"/>
+          <circle class="star" cx="680" cy="35" r="1" fill="white" opacity=".7"/>
+          <circle class="star" cx="750" cy="9" r="1.1" fill="white" opacity=".75"/>
+          <circle class="star" cx="820" cy="28" r=".8" fill="white" opacity=".6"/>
+          <circle class="star" cx="72" cy="55" r=".7" fill="white" opacity=".45"/>
+          <circle class="star" cx="145" cy="67" r="1" fill="white" opacity=".6"/>
+          <circle class="star" cx="285" cy="58" r=".9" fill="white" opacity=".5"/>
+          <circle class="star" cx="430" cy="48" r="1" fill="white" opacity=".65"/>
+          <circle class="star" cx="575" cy="62" r=".7" fill="white" opacity=".45"/>
+          <circle class="star" cx="700" cy="50" r="1" fill="white" opacity=".65"/>
+          <circle class="star" cx="800" cy="66" r=".8" fill="white" opacity=".5"/>
+          <circle class="star" cx="20" cy="80" r=".6" fill="white" opacity=".4"/>
+          <circle class="star" cx="345" cy="82" r=".9" fill="white" opacity=".55"/>
+          <circle class="star" cx="490" cy="74" r=".7" fill="white" opacity=".45"/>
+          <circle class="star" cx="640" cy="88" r="1" fill="white" opacity=".6"/>
+          <circle class="star" cx="860" cy="45" r=".8" fill="white" opacity=".5"/>
+          <circle class="star" cx="180" cy="95" r=".7" fill="white" opacity=".4"/>
+          <circle class="star" cx="550" cy="92" r=".8" fill="white" opacity=".5"/>
+        </g>
+
+        <!-- Moon -->
+        <circle cx="760" cy="62" r="45" fill="url(#moonHalo)" filter="url(#glow10)"/>
+        <circle cx="760" cy="62" r="28" fill="url(#moonG)"/>
+        <circle cx="752" cy="55" r="3.5" fill="#a8a488" opacity=".3"/>
+        <circle cx="767" cy="68" r="2.5" fill="#a8a488" opacity=".25"/>
+        <circle cx="756" cy="74" r="3" fill="#a8a488" opacity=".28"/>
+        <circle cx="770" cy="52" r="1.8" fill="#a8a488" opacity=".2"/>
+
+        <!-- Horizon atmospheric haze -->
+        <rect x="0" y="190" width="860" height="35" fill="#060f1e" opacity=".35" filter="url(#glow6)"/>
+
+        <!-- ── LIGHTHOUSE (left bg) ── -->
+        <g transform="translate(68,200)" opacity=".65">
+          <ellipse cx="0" cy="46" rx="36" ry="10" fill="#060f1e"/>
+          <path d="M-7,46 L-9,-22 L9,-22 L7,46Z" fill="#192835"/>
+          <rect x="-8" y="8" width="16" height="5" fill="#0d1e2e"/>
+          <rect x="-8" y="-6" width="16" height="5" fill="#0d1e2e"/>
+          <rect x="-11" y="-34" width="22" height="13" rx="2" fill="#1a3050"/>
+          <circle cx="0" cy="-28" r="5" fill="#ffe566" opacity=".85" filter="url(#glow3)"/>
+          <circle cx="0" cy="-28" r="3" fill="#fff8d0"/>
+          <path d="M0,-28 L-60,50 L-40,50Z" fill="#ffe566" opacity=".035"/>
+        </g>
+
+        <!-- ── DISTANT SHIP (right bg) ── -->
+        <g transform="translate(760,218)" opacity=".45">
+          <ellipse cx="0" cy="7" rx="34" ry="7" fill="#040c18"/>
+          <rect x="-28" y="0" width="56" height="7" rx="1" fill="#0c1c30"/>
+          <rect x="-7" y="-12" width="18" height="12" fill="#091828"/>
+          <line x1="0" y1="-12" x2="0" y2="-28" stroke="#162840" stroke-width="1.5"/>
+          <circle cx="26" cy="2" r="2" fill="#ff4444" opacity=".6"/>
+          <circle cx="-26" cy="2" r="2" fill="#44ff88" opacity=".6"/>
+        </g>
+
+        <!-- ── MAIN SHIP ── -->
+        <g id="ship" transform="translate(310,244)">
+
+          <!-- Water reflection of hull -->
+          <ellipse cx="0" cy="85" rx="180" ry="10" fill="#071424" opacity=".5" filter="url(#glow3)"/>
+
+          <!-- HULL -->
+          <path d="M-185,72 Q-205,86 -165,92 L165,92 Q205,86 185,72 L178,32 L-178,32Z" fill="url(#hullG)"/>
+          <!-- Boot top red stripe -->
+          <path d="M-182,78 Q0,85 182,78" stroke="#7a1515" stroke-width="3.5" fill="none" opacity=".8"/>
+          <!-- Waterline -->
+          <path d="M-178,82 Q0,90 178,82" stroke="#0d2540" stroke-width="1.5" fill="none" opacity=".5"/>
+          <!-- Hull plating lines -->
+          <line x1="-165" y1="55" x2="165" y2="55" stroke="#091828" stroke-width="1" opacity=".6"/>
+          <line x1="-100" y1="32" x2="-100" y2="92" stroke="#091828" stroke-width=".8" opacity=".4"/>
+          <line x1="100" y1="32" x2="100" y2="92" stroke="#091828" stroke-width=".8" opacity=".4"/>
+          <line x1="0" y1="32" x2="0" y2="92" stroke="#091828" stroke-width=".8" opacity=".3"/>
+
+          <!-- DECK -->
+          <rect x="-170" y="20" width="340" height="13" rx="2" fill="#162a3a"/>
+          <!-- Deck hatches -->
+          <rect x="-145" y="22" width="28" height="9" rx="1" fill="#0d1e2e"/>
+          <rect x="-108" y="22" width="28" height="9" rx="1" fill="#0d1e2e"/>
+          <rect x="50" y="22" width="35" height="9" rx="1" fill="#0d1e2e"/>
+          <rect x="95" y="22" width="35" height="9" rx="1" fill="#0d1e2e"/>
+          <!-- Bollards -->
+          <circle cx="-155" cy="27" r="3" fill="#1a3050"/>
+          <circle cx="-140" cy="27" r="3" fill="#1a3050"/>
+          <circle cx="140" cy="27" r="3" fill="#1a3050"/>
+          <circle cx="155" cy="27" r="3" fill="#1a3050"/>
+          <!-- Anchor hawse -->
+          <circle cx="148" cy="26" r="5" fill="#0a1828"/>
+          <circle cx="148" cy="26" r="3" fill="#1a3a5a"/>
+
+          <!-- BRIDGE SUPERSTRUCTURE -->
+          <rect x="-55" y="-55" width="120" height="76" rx="3" fill="#0f2030"/>
+          <!-- Bridge windows -->
+          <rect x="-45" y="-50" width="100" height="20" rx="2" fill="#0a1828"/>
+          <!-- Individual windows -->
+          <rect x="-40" y="-48" width="13" height="16" rx="1" fill="#1a3a5c" opacity=".9"/>
+          <rect x="-23" y="-48" width="13" height="16" rx="1" fill="#1e4468" opacity=".9"/>
+          <rect x="-6" y="-48" width="13" height="16" rx="1" fill="#1a3a5c" opacity=".9"/>
+          <rect x="11" y="-48" width="13" height="16" rx="1" fill="#1e4468" opacity=".9"/>
+          <rect x="28" y="-48" width="13" height="16" rx="1" fill="#1a3a5c" opacity=".9"/>
+          <rect x="45" y="-48" width="13" height="16" rx="1" fill="#1e4468" opacity=".9"/>
+          <!-- Window glints -->
+          <rect x="-38" y="-46" width="5" height="4" rx="1" fill="rgba(120,180,240,.25)"/>
+          <rect x="-21" y="-46" width="5" height="4" rx="1" fill="rgba(120,180,240,.25)"/>
+          <rect x="-4" y="-46" width="5" height="4" rx="1" fill="rgba(120,180,240,.25)"/>
+          <rect x="13" y="-46" width="5" height="4" rx="1" fill="rgba(120,180,240,.25)"/>
+          <rect x="30" y="-46" width="5" height="4" rx="1" fill="rgba(120,180,240,.25)"/>
+          <rect x="47" y="-46" width="5" height="4" rx="1" fill="rgba(120,180,240,.25)"/>
+
+          <!-- Bridge deck -->
+          <rect x="-58" y="-58" width="126" height="6" rx="1" fill="#1a3040"/>
+
+          <!-- Bridge wings -->
+          <rect x="-90" y="-40" width="36" height="16" rx="1" fill="#0d1e2e"/>
+          <rect x="-88" y="-38" width="12" height="12" rx="1" fill="#152a3e" opacity=".8"/>
+          <rect x="54" y="-40" width="36" height="16" rx="1" fill="#0d1e2e"/>
+          <rect x="66" y="-38" width="12" height="12" rx="1" fill="#152a3e" opacity=".8"/>
+
+          <!-- FUNNEL -->
+          <rect x="14" y="-102" width="30" height="50" rx="3" fill="#0c1c2c"/>
+          <rect x="12" y="-106" width="34" height="9" rx="2" fill="#152535"/>
+          <!-- Company band (gold) -->
+          <rect x="14" y="-88" width="30" height="9" fill="#8a6020" opacity=".75"/>
+          <!-- Smoke wisps -->
+          <ellipse cx="29" cy="-109" rx="9" ry="4" fill="#151f2a" opacity=".35" filter="url(#glow6)"/>
+          <ellipse cx="26" cy="-120" rx="7" ry="3" fill="#151f2a" opacity=".2" filter="url(#glow6)"/>
+          <ellipse cx="32" cy="-128" rx="5" ry="2.5" fill="#151f2a" opacity=".12" filter="url(#glow6)"/>
+
+          <!-- MAIN MAST -->
+          <line x1="0" y1="-55" x2="0" y2="-145" stroke="#162840" stroke-width="3.5"/>
+          <!-- Mast spreaders -->
+          <line x1="-35" y1="-112" x2="35" y2="-112" stroke="#162840" stroke-width="2"/>
+          <line x1="-22" y1="-130" x2="22" y2="-130" stroke="#162840" stroke-width="1.5"/>
+          <!-- Mast stays (diagonal wires) -->
+          <line x1="-35" y1="-112" x2="-85" y2="-55" stroke="#0f1e2e" stroke-width="1" opacity=".5"/>
+          <line x1="35" y1="-112" x2="85" y2="-55" stroke="#0f1e2e" stroke-width="1" opacity=".5"/>
+          <!-- Truck (top) light -->
+          <circle cx="0" cy="-145" r="3.5" fill="#fff8d0" opacity=".9"/>
+          <circle cx="0" cy="-145" r="7" fill="#ffe566" opacity=".25" filter="url(#glow3)"/>
+          <!-- Radar scanner -->
+          <rect x="-15" y="-120" width="30" height="7" rx="2" fill="#152535"/>
+
+          <!-- NAVIGATION LIGHTS -->
+          <!-- Port (red) -->
+          <circle cx="-88" cy="-32" r="3" fill="#ff2222" opacity=".9"/>
+          <circle cx="-88" cy="-32" r="7" fill="#ff2222" opacity=".2" filter="url(#glow3)"/>
+          <!-- Stbd (green) -->
+          <circle cx="88" cy="-32" r="3" fill="#22ff66" opacity=".9"/>
+          <circle cx="88" cy="-32" r="7" fill="#22ff66" opacity=".2" filter="url(#glow3)"/>
+          <!-- Stern light -->
+          <circle cx="-178" cy="42" r="2.5" fill="#ffffff" opacity=".6"/>
+
+          <!-- ════ SIGNAL LAMP ════ on port bridge wing -->
+          <!-- lamp mount bracket -->
+          <rect x="-100" y="-57" width="18" height="10" rx="2" fill="#152535"/>
+          <rect x="-98" y="-62" width="14" height="7" rx="1" fill="#1a3050"/>
+          <!-- Lamp housing -->
+          <rect x="-102" y="-68" width="12" height="10" rx="2" fill="#1e3a55"/>
+          <!-- Lamp lens (off by default) -->
+          <circle id="svgLampOff" cx="-96" cy="-63" r="8" fill="#0d1e2e" stroke="#1a3050" stroke-width="1.5"/>
+          <!-- Lamp glow (hidden when off) -->
+          <circle id="svgLampGlow" cx="-96" cy="-63" r="28" fill="url(#lampGlowG)" opacity="0" filter="url(#glow6)"/>
+          <!-- Lamp lens ON -->
+          <circle id="svgLampOn" cx="-96" cy="-63" r="8" fill="#0d1e2e" stroke="#1a3050" stroke-width="1.5"/>
+          <!-- Signal beam (hidden off) -->
+          <path id="svgBeam" d="M-96,-63 L-380,-160 L-380,-20 Z" fill="url(#beamG)" opacity="0"/>
+          <!-- Lamp label -->
+          <line x1="-96" y1="-72" x2="-96" y2="-85" stroke="#1a3050" stroke-width="1" stroke-dasharray="2,2"/>
+          <text x="-96" y="-90" font-family="Share Tech Mono,monospace" font-size="8" fill="#2a4a6a" text-anchor="middle" letter-spacing="1">SIGNAL</text>
+
+        </g>
+
+        <!-- WATER SURFACE -->
+        <rect x="0" y="278" width="860" height="122" fill="url(#waterG)"/>
+        <!-- Water shimmer -->
+        <rect x="0" y="278" width="860" height="22" fill="#112040" opacity=".3" filter="url(#glow3)"/>
+        <!-- Moon reflection -->
+        <ellipse cx="760" cy="290" rx="18" ry="4" fill="#c8c080" opacity=".12" filter="url(#glow6)"/>
+        <rect x="748" y="278" width="24" height="45" fill="#c8c080" opacity=".04" filter="url(#glow10)"/>
+
+        <!-- Waves -->
+        <g class="wavea" opacity=".45">
+          <path d="M0,285 Q25,279 50,285 Q75,291 100,285 Q125,279 150,285 Q175,291 200,285 Q225,279 250,285 Q275,291 300,285 Q325,279 350,285 Q375,291 400,285 Q425,279 450,285 Q475,291 500,285 Q525,279 550,285 Q575,291 600,285 Q625,279 650,285 Q675,291 700,285 Q725,279 750,285 Q775,291 800,285 Q825,279 860,285" stroke="#1a4070" stroke-width="1.5" fill="none"/>
+          <path d="M0,296 Q25,290 50,296 Q75,302 100,296 Q125,290 150,296 Q175,302 200,296 Q225,290 250,296 Q275,302 300,296 Q325,290 350,296 Q375,302 400,296 Q425,290 450,296 Q475,302 500,296 Q525,290 550,296 Q575,302 600,296 Q625,290 650,296 Q675,302 700,296 Q725,290 750,296 Q775,302 800,296 Q825,290 860,296" stroke="#1a4070" stroke-width="1" fill="none"/>
+        </g>
+        <g class="waveb" opacity=".3">
+          <path d="M0,308 Q35,302 70,308 Q105,314 140,308 Q175,302 210,308 Q245,314 280,308 Q315,302 350,308 Q385,314 420,308 Q455,302 490,308 Q525,314 560,308 Q595,302 630,308 Q665,314 700,308 Q735,302 770,308 Q805,314 840,308 Q855,305 860,308" stroke="#1a4070" stroke-width="1" fill="none"/>
+        </g>
+
+        <!-- Hull waterline shadow -->
+        <ellipse cx="310" cy="280" rx="155" ry="7" fill="#08131e" opacity=".5" filter="url(#glow3)"/>
+
+        <!-- Dark foreground water -->
+        <rect x="0" y="355" width="860" height="45" fill="#030c18" opacity=".6"/>
+
+      </svg>
+      <div id="lamp-badge">BRIDGE SIGNAL LAMP — PORT WING</div>
+    </div>
+
+    <!-- INFO BAR -->
+    <div id="info-bar">
+      <div class="ib-char" id="ibChar">—</div>
+      <div class="ib-morse-wrap">
+        <div class="ib-morse" id="ibMorse"></div>
+        <div class="ib-elements" id="ibElements"></div>
+      </div>
+      <div class="ib-status">
+        <div class="st-row">
+          <div class="st-dot" id="stDot"></div>
+          <span class="st-lbl">STATUS:</span>
+          <span class="st-val" id="stText">READY</span>
+        </div>
+        <div class="st-row">
+          <span class="st-lbl">SOUND:</span>
+          <span class="st-val" id="stSound">OFF</span>
+        </div>
+        <div class="banner banner-amber" id="bannerManual">⚡ MANUAL KEYING ACTIVE</div>
+        <div class="banner banner-red" id="bannerCorrection">CORRECTION (ICS): EEEEEE</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ──────── RIGHT PANEL ──────── -->
+  <div id="right-col">
+
+    <!-- SOUND + SPEED -->
+    <div class="rp-section">
+      <div class="rp-title">SIGNAL CONTROLS</div>
+      <div class="ctrl-row">
+        <button class="cbtn dim" id="soundBtn" onclick="toggleSound()">♪ SOUND: OFF</button>
+        <button class="cbtn red" onclick="emergencyStop()">■ STOP [ESC]</button>
+      </div>
+      <div class="speed-row">
+        <span class="speed-lbl">UNIT:</span>
+        <input type="range" class="speed-slider" id="speedSlider" min="60" max="600" value="180" oninput="setUnit(+this.value)">
+        <span class="speed-val" id="speedVal">180ms</span>
+      </div>
+    </div>
+
+    <!-- ════════ MODE 1 PANEL ════════ -->
+    <div id="m1-panel" class="active">
+
+      <!-- Phrase entry -->
+      <div class="rp-section">
+        <div class="rp-title">TRANSMIT TEST — STUDENT KEYS A PHRASE</div>
+        <div class="phrase-input-wrap">
+          <input class="phrase-input" id="m1Phrase" type="text" maxlength="40" placeholder="Teacher enters phrase here…" oninput="this.value=this.value.toUpperCase().replace(/[^A-Z0-9 ]/g,'')"/>
+          <button class="cbtn gold" onclick="m1Start()" style="flex:0;white-space:nowrap;padding:8px 12px;">START</button>
+        </div>
+        <div style="font-family:'Share Tech Mono',monospace;font-size:8px;color:var(--text-dim);letter-spacing:1px;">
+          LETTERS A–Z, DIGITS 0–9, SPACES. MAX 40 CHARS.
+        </div>
+      </div>
+
+      <!-- Key + live decode -->
+      <div class="rp-section" id="m1KeySection" style="display:none;">
+        <div class="rp-title">MANUAL KEY — SPACE BAR OR LEVER</div>
+        <div class="m1-key-visual">
+          <div class="key-lever" id="keyLever"></div>
+          <div class="key-base"></div>
+        </div>
+        <div class="m1-live">
+          <div class="m1-live-title">LIVE DECODE</div>
+          <div class="m1-live-row">
+            <div id="m1SymBar" class="m1-sym-bar"></div>
+            <div class="m1-arrow">→</div>
+            <div class="m1-decoded-char" id="m1DecodedChar">?</div>
+          </div>
+          <div style="font-family:'Share Tech Mono',monospace;font-size:8px;color:var(--text-dim);margin:4px 0 4px;">RUNNING MESSAGE:</div>
+          <div class="m1-message-box" id="m1MessageBox">_</div>
+        </div>
+        <div class="m1-hint">
+          <strong>SHORT PRESS</strong> = DOT &nbsp;|&nbsp; <strong>LONG PRESS</strong> = DASH<br>
+          PAUSE (3u) = LETTER GAP &nbsp;|&nbsp; PAUSE (7u) = WORD SPACE<br>
+          <strong>[ENTER]</strong> = SUBMIT &amp; GRADE &nbsp;|&nbsp; <strong>[BACKSPACE]</strong> = CLEAR
+        </div>
+      </div>
+
+      <!-- Result -->
+      <div class="rp-section m1-result" id="m1Result">
+        <div class="rp-title">RESULT</div>
+        <div class="result-card">
+          <div class="rc-phrase"><span class="rc-lbl">PHRASE: </span><span class="rc-expected" id="r1Expected"></span></div>
+          <div class="rc-phrase"><span class="rc-lbl">RECEIVED: </span><span class="rc-received" id="r1Received"></span></div>
+          <div class="char-compare" id="r1CharCompare"></div>
+          <div class="score-row" id="r1ScoreRow"></div>
+          <div class="timing-feedback" id="r1TimingFB"></div>
+        </div>
+        <div class="ctrl-row" style="margin-top:6px;">
+          <button class="cbtn gold" onclick="m1Reset()">NEW PHRASE</button>
+          <button class="cbtn" onclick="m1Retry()">RETRY SAME</button>
+        </div>
+      </div>
+
+      <!-- Session tally -->
+      <div class="rp-section">
+        <div class="rp-title">SESSION TALLY — MODE 1</div>
+        <div class="tally-row">
+          <div class="tally-box"><div class="tally-num ta" id="t1Total">0</div><div class="tally-lbl">TESTS</div></div>
+          <div class="tally-box"><div class="tally-num tg" id="t1Pass">0</div><div class="tally-lbl">PASS</div></div>
+          <div class="tally-box"><div class="tally-num tr" id="t1Fail">0</div><div class="tally-lbl">FAIL</div></div>
+          <div class="tally-box"><div class="tally-num ta" id="t1Pct">—</div><div class="tally-lbl">SCORE</div></div>
+        </div>
+        <button class="cbtn dim" style="margin-top:8px;width:100%;font-size:9px;" onclick="resetTally(1)">RESET TALLY</button>
+      </div>
+
+    </div>
+
+    <!-- ════════ MODE 2 PANEL ════════ -->
+    <div id="m2-panel">
+
+      <div class="rp-section">
+        <div class="rp-title">RECEIVE TEST — READ THE LAMP</div>
+
+        <!-- speed chooser -->
+        <div style="font-family:'Share Tech Mono',monospace;font-size:8px;color:var(--text-dim);letter-spacing:2px;margin-bottom:6px;">TRANSMISSION SPEED</div>
+        <div class="speed-choose">
+          <button class="spd-btn" onclick="setM2Speed(300)">SLOW<br><span style="color:var(--text-dim);font-size:7px;">300ms</span></button>
+          <button class="spd-btn active" onclick="setM2Speed(180)">STANDARD<br><span style="color:var(--text-dim);font-size:7px;">180ms</span></button>
+          <button class="spd-btn" onclick="setM2Speed(100)">FAST<br><span style="color:var(--text-dim);font-size:7px;">100ms</span></button>
+          <button class="spd-btn" onclick="setM2Speed(60)">EXPERT<br><span style="color:var(--text-dim);font-size:7px;">60ms</span></button>
+        </div>
+
+        <!-- Phrase input (teacher or random) -->
+        <div class="m2-phrase-row">
+          <input class="phrase-input" id="m2PhraseIn" type="text" maxlength="30" placeholder="Enter phrase to transmit… (or random)" oninput="this.value=this.value.toUpperCase().replace(/[^A-Z0-9 ]/g,'')"/>
+        </div>
+        <div class="ctrl-row">
+          <button class="cbtn gold" onclick="m2Transmit()">▶ TRANSMIT</button>
+          <button class="cbtn" onclick="m2Random()">🎲 RANDOM WORD</button>
+        </div>
+
+        <!-- Phrase hidden/shown -->
+        <div style="font-family:'Share Tech Mono',monospace;font-size:8px;color:var(--text-dim);letter-spacing:1px;margin:6px 0 3px;">TRANSMITTED PHRASE (hidden until graded):</div>
+        <div class="m2-phrase-src" id="m2PhraseSrc">—</div>
+
+        <!-- Transmission progress -->
+        <div class="m2-progress" id="m2Progress" style="display:none;">
+          <span class="m2-prog-lbl" id="m2ProgLbl">TRANSMITTING...</span>
+          <div class="m2-prog-bar-wrap"><div class="m2-prog-bar" id="m2ProgBar" style="width:0%"></div></div>
+        </div>
+      </div>
+
+      <!-- Student answer -->
+      <div class="rp-section" id="m2AnswerSection" style="display:none;">
+        <div class="rp-title">YOUR ANSWER — TYPE WHAT YOU RECEIVED</div>
+        <div class="m2-phrase-row">
+          <input class="m2-input" id="m2Answer" type="text" maxlength="30" placeholder="Type decoded message…" oninput="this.value=this.value.toUpperCase().replace(/[^A-Z0-9 ]/g,'')"/>
+          <button class="cbtn gold" onclick="m2Grade()">GRADE</button>
+        </div>
+        <div class="ctrl-row">
+          <button class="cbtn" onclick="m2ReplayTx()">↺ REPLAY</button>
+          <button class="cbtn dim" style="font-size:9px;" onclick="m2RevealHint()">REVEAL PHRASE</button>
+        </div>
+      </div>
+
+      <!-- Result -->
+      <div class="rp-section m1-result" id="m2Result">
+        <div class="rp-title">RESULT</div>
+        <div class="result-card">
+          <div class="rc-phrase"><span class="rc-lbl">SENT: </span><span class="rc-expected" id="r2Expected"></span></div>
+          <div class="rc-phrase"><span class="rc-lbl">ANSWER: </span><span class="rc-received" id="r2Received"></span></div>
+          <div class="m2-answer-compare" id="r2Compare"></div>
+          <div class="score-row" id="r2ScoreRow"></div>
+        </div>
+        <div class="ctrl-row" style="margin-top:6px;">
+          <button class="cbtn gold" onclick="m2Reset()">NEW PHRASE</button>
+          <button class="cbtn" onclick="m2ReplayTx()">↺ REPLAY TX</button>
+        </div>
+      </div>
+
+      <!-- Session tally -->
+      <div class="rp-section">
+        <div class="rp-title">SESSION TALLY — MODE 2</div>
+        <div class="tally-row">
+          <div class="tally-box"><div class="tally-num ta" id="t2Total">0</div><div class="tally-lbl">TESTS</div></div>
+          <div class="tally-box"><div class="tally-num tg" id="t2Pass">0</div><div class="tally-lbl">PASS</div></div>
+          <div class="tally-box"><div class="tally-num tr" id="t2Fail">0</div><div class="tally-lbl">FAIL</div></div>
+          <div class="tally-box"><div class="tally-num ta" id="t2Pct">—</div><div class="tally-lbl">SCORE</div></div>
+        </div>
+        <button class="cbtn dim" style="margin-top:8px;width:100%;font-size:9px;" onclick="resetTally(2)">RESET TALLY</button>
+      </div>
+
+    </div>
+
+    <!-- MORSE REFERENCE -->
+    <div class="rp-section">
+      <div class="rp-title">MORSE REFERENCE</div>
+      <div class="ref-grid" id="refGrid"></div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+// ══════════════════════════════════════════
+// CONSTANTS & MORSE TABLE
+// ══════════════════════════════════════════
+const MORSE = {
+  A:'.-',B:'-...',C:'-.-.',D:'-..',E:'.',F:'..-.',G:'--.',
+  H:'....',I:'..',J:'.---',K:'-.-',L:'.-..',M:'--',N:'-.',
+  O:'---',P:'.--.',Q:'--.-',R:'.-.',S:'...',T:'-',U:'..-',
+  V:'...-',W:'.--',X:'-..-',Y:'-.--',Z:'--..',
+  '0':'-----','1':'.----','2':'..---','3':'...--','4':'....-',
+  '5':'.....','6':'-....','7':'--...','8':'---..','9':'----.'
+};
+const MORSE_REV = Object.fromEntries(Object.entries(MORSE).map(([k,v])=>[v,k]));
+const WORDS = ['ALPHA','BRAVO','CHARLIE','DELTA','ECHO','FOXTROT','GOLF','HOTEL','INDIA','JULIET','KILO','LIMA','MIKE','NOVEMBER','OSCAR','PAPA','QUEBEC','ROMEO','SIERRA','TANGO','UNIFORM','VICTOR','WHISKEY','XRAY','YANKEE','ZULU','MAYDAY','ROGER','COPY','STANDBY','SIGNAL','PORT','STEER','NORTH','SOUTH','COURSE','SPEED','VESSEL'];
+
+// ══════════════════════════════════════════
+// STATE
+// ══════════════════════════════════════════
+let UNIT = 180;
+let soundEnabled = false;
+let currentMode = 1;
+let isTransmitting = false;
+let stopTx = false;
+let audioCtx = null, osc = null, gainN = null;
+let m2Speed = 180;
+
+// Mode 1 keying state
+let m1Active = false;
+let m1Phrase = '';
+let keyDown = false;
+let keyDownTime = 0;
+let curSymCode = '';
+let m1Message = '';
+let m1DecodedChars = [];
+let m1Elements = [];
+let letterTimer = null, wordTimer = null;
+let isKeyLit = false;
+let dotDurations = [], dashDurations = [];
+
+// Mode 1 tally
+let t1 = {total:0, pass:0, fail:0};
+// Mode 2 tally
+let t2 = {total:0, pass:0, fail:0};
+
+// Mode 2 state
+let m2Phrase = '';
+let m2TxDone = false;
+
+// ══════════════════════════════════════════
+// AUDIO
+// ══════════════════════════════════════════
+function initAudio() {
+  if (!audioCtx) {
+    audioCtx = new (window.AudioContext||window.webkitAudioContext)();
+    gainN = audioCtx.createGain(); gainN.gain.value = 0; gainN.connect(audioCtx.destination);
+    osc = audioCtx.createOscillator(); osc.type = 'sine'; osc.frequency.value = 750;
+    osc.connect(gainN); osc.start();
+  }
+  if (audioCtx.state === 'suspended') audioCtx.resume();
+}
+function toneOn() {
+  if (!soundEnabled) return; initAudio();
+  gainN.gain.cancelScheduledValues(audioCtx.currentTime);
+  gainN.gain.setTargetAtTime(0.3, audioCtx.currentTime, 0.003);
+}
+function toneOff() {
+  if (!audioCtx||!gainN) return;
+  gainN.gain.cancelScheduledValues(audioCtx.currentTime);
+  gainN.gain.setTargetAtTime(0, audioCtx.currentTime, 0.005);
+}
+function toggleSound() {
+  if (!soundEnabled) { initAudio(); soundEnabled = true; }
+  else { soundEnabled = false; toneOff(); }
+  document.getElementById('soundBtn').textContent = soundEnabled ? '♪ SOUND: ON' : '♪ SOUND: OFF';
+  document.getElementById('soundBtn').className = soundEnabled ? 'cbtn green' : 'cbtn dim';
+  document.getElementById('stSound').textContent = soundEnabled ? 'ON' : 'OFF';
+}
+
+// ══════════════════════════════════════════
+// LAMP
+// ══════════════════════════════════════════
+function lampOn() {
+  document.getElementById('svgLampOn').setAttribute('fill','#ffe566');
+  document.getElementById('svgLampOn').setAttribute('stroke','#c8a84b');
+  document.getElementById('svgLampGlow').setAttribute('opacity','1');
+  document.getElementById('svgBeam').setAttribute('opacity','0.5');
+}
+function lampOff() {
+  document.getElementById('svgLampOn').setAttribute('fill','#0d1e2e');
+  document.getElementById('svgLampOn').setAttribute('stroke','#1a3050');
+  document.getElementById('svgLampGlow').setAttribute('opacity','0');
+  document.getElementById('svgBeam').setAttribute('opacity','0');
+}
+
+// ══════════════════════════════════════════
+// IB DISPLAY (info bar)
+// ══════════════════════════════════════════
+function ibSetChar(c, morse) {
+  document.getElementById('ibChar').textContent = c||'—';
+  document.getElementById('ibMorse').textContent = morse||'';
+  buildIbElements(morse||'');
+}
+function buildIbElements(code) {
+  const el = document.getElementById('ibElements'); el.innerHTML = '';
+  [...(code||'')].forEach((c,i) => {
+    const d = document.createElement('div');
+    d.className = 'mel '+(c==='.'?'dot':'dash'); d.dataset.i = i; el.appendChild(d);
+  });
+}
+function litIbElement(i) {
+  document.querySelectorAll('#ibElements .mel').forEach((e,j)=>e.classList.toggle('lit',j===i));
+}
+function clearIbElements() { document.querySelectorAll('#ibElements .mel').forEach(e=>e.classList.remove('lit')); }
+function setStatus(txt, state='') {
+  document.getElementById('stText').textContent = txt;
+  const d = document.getElementById('stDot');
+  d.className = 'st-dot'+(state?' '+state:'');
+}
+
+// ══════════════════════════════════════════
+// SLEEP + PLAY ENGINE
+// ══════════════════════════════════════════
+function sleep(ms) { return new Promise(r=>setTimeout(r,ms)); }
+
+async function playChar(char, unitOverride) {
+  const u = unitOverride||UNIT;
+  const code = MORSE[char.toUpperCase()]; if (!code) return;
+  ibSetChar(char.toUpperCase(), code);
+  for (let i=0;i<code.length;i++) {
+    if (stopTx) break;
+    litIbElement(i); lampOn(); toneOn();
+    await sleep(code[i]==='.' ? u : u*3);
+    lampOff(); toneOff(); litIbElement(-1);
+    if (stopTx) break;
+    if (i < code.length-1) await sleep(u);
+  }
+  clearIbElements();
+}
+
+async function playPhrase(phrase, unitOverride) {
+  const u = unitOverride||UNIT;
+  const words = phrase.trim().split(/\s+/);
+  let charIdx = 0; const totalChars = phrase.replace(/\s/g,'').length;
+  isTransmitting = true; stopTx = false;
+  for (let wi=0; wi<words.length; wi++) {
+    const word = words[wi];
+    for (let ci=0; ci<word.length; ci++) {
+      if (stopTx) break;
+      await playChar(word[ci], u);
+      charIdx++;
+      updateM2Progress(charIdx, totalChars);
+      if (ci < word.length-1 && !stopTx) await sleep(u*3);
+    }
+    if (stopTx) break;
+    if (wi < words.length-1) await sleep(u*7);
+  }
+  lampOff(); toneOff(); clearIbElements();
+  isTransmitting = false;
+}
+
+function emergencyStop() {
+  stopTx = true; isTransmitting = false;
+  lampOff(); toneOff(); clearIbElements();
+  setStatus('STOPPED','err');
+}
+
+// ══════════════════════════════════════════
+// TIMING DISPLAY
+// ══════════════════════════════════════════
+function setUnit(v) {
+  UNIT = v;
+  document.getElementById('speedVal').textContent = v+'ms';
+  document.getElementById('t-unit').textContent = v;
+  document.getElementById('t-dot').textContent = v;
+  document.getElementById('t-dash').textContent = v*3;
+  document.getElementById('t-eg').textContent = v;
+  document.getElementById('t-lg').textContent = v*3;
+  document.getElementById('t-wg').textContent = v*7;
+}
+setUnit(180);
+
+// ══════════════════════════════════════════
+// MODE SWITCH
+// ══════════════════════════════════════════
+function switchMode(m) {
+  currentMode = m;
+  emergencyStop();
+  m1StopKeying();
+  document.getElementById('tab1').classList.toggle('active', m===1);
+  document.getElementById('tab2').classList.toggle('active', m===2);
+  document.getElementById('m1-panel').classList.toggle('active', m===1);
+  document.getElementById('m2-panel').classList.toggle('active', m===2);
+  document.getElementById('bannerManual').classList.toggle('show', false);
+  setStatus('READY','');
+}
+
+// ══════════════════════════════════════════
+// ════════ MODE 1: TRANSMIT TEST ════════
+// ══════════════════════════════════════════
+function m1Start() {
+  const raw = document.getElementById('m1Phrase').value.trim();
+  if (!raw) { alert('Please enter a phrase for the student to transmit.'); return; }
+  m1Phrase = raw.toUpperCase().replace(/[^A-Z0-9 ]/g,'');
+  m1Message = ''; m1DecodedChars = []; dotDurations = []; dashDurations = []; curSymCode = ''; m1Elements = [];
+  document.getElementById('m1KeySection').style.display = '';
+  document.getElementById('m1Result').classList.remove('show');
+  document.getElementById('m1MessageBox').textContent = '_';
+  document.getElementById('m1DecodedChar').textContent = '?';
+  document.getElementById('m1SymBar').innerHTML = '';
+  m1Active = true;
+  document.getElementById('bannerManual').classList.add('show');
+  setStatus('AWAITING TRANSMISSION','on');
+  ibSetChar('—','');
+}
+
+function m1Reset() {
+  m1Active = false;
+  document.getElementById('m1Phrase').value = '';
+  document.getElementById('m1KeySection').style.display = 'none';
+  document.getElementById('m1Result').classList.remove('show');
+  document.getElementById('bannerManual').classList.remove('show');
+  setStatus('READY','');
+}
+
+function m1Retry() {
+  m1Message = ''; m1DecodedChars = []; dotDurations = []; dashDurations = []; curSymCode = ''; m1Elements = [];
+  document.getElementById('m1Result').classList.remove('show');
+  document.getElementById('m1MessageBox').textContent = '_';
+  document.getElementById('m1DecodedChar').textContent = '?';
+  document.getElementById('m1SymBar').innerHTML = '';
+  m1Active = true;
+  document.getElementById('bannerManual').classList.add('show');
+  setStatus('AWAITING TRANSMISSION','on');
+}
+
+// ── KEY PRESS / RELEASE ──
+function m1KeyPress() {
+  if (!m1Active || keyDown) return;
+  keyDown = true; isKeyLit = true;
+  keyDownTime = performance.now();
+  clearTimeout(letterTimer); clearTimeout(wordTimer);
+  if (!audioCtx) initAudio();
+  if (audioCtx.state==='suspended') audioCtx.resume();
+  lampOn(); toneOn();
+  document.getElementById('keyLever').classList.add('down');
+  setStatus('KEYING','on');
+  updateM1SymBar();
+}
+
+function m1KeyRelease() {
+  if (!keyDown) return;
+  keyDown = false; isKeyLit = false;
+  lampOff(); toneOff();
+  document.getElementById('keyLever').classList.remove('down');
+  const dur = performance.now() - keyDownTime;
+  const sym = dur < UNIT * 2 ? '.' : '-';
+  if (sym==='.') dotDurations.push(dur); else dashDurations.push(dur);
+  curSymCode += sym;
+  m1Elements.push({type: sym==='.'?'dot':'dash'});
+  updateM1SymBar();
+  setStatus('KEYING (PAUSED)','warn');
+  clearTimeout(letterTimer); clearTimeout(wordTimer);
+  letterTimer = setTimeout(()=>{
+    commitM1Letter();
+    wordTimer = setTimeout(()=>{ addM1WordSpace(); }, UNIT*4);
+  }, UNIT*3);
+}
+
+function commitM1Letter() {
+  if (!curSymCode) return;
+  const decoded = MORSE_REV[curSymCode]||'?';
+  m1DecodedChars.push({code: curSymCode, char: decoded});
+  m1Message += decoded;
+  document.getElementById('m1DecodedChar').textContent = decoded;
+  document.getElementById('m1MessageBox').textContent = m1Message||'_';
+  ibSetChar(decoded, curSymCode);
+  curSymCode = ''; m1Elements = [];
+  updateM1SymBar();
+  setStatus('AWAITING TRANSMISSION','on');
+}
+function addM1WordSpace() {
+  if (m1Message && m1Message[m1Message.length-1]!==' ') {
+    m1Message += ' ';
+    document.getElementById('m1MessageBox').textContent = m1Message;
+  }
+}
+
+function m1StopKeying() {
+  keyDown = false; isKeyLit = false;
+  clearTimeout(letterTimer); clearTimeout(wordTimer);
+  document.getElementById('keyLever')?.classList.remove('down');
+  lampOff(); toneOff();
+}
+
+function updateM1SymBar() {
+  const bar = document.getElementById('m1SymBar'); bar.innerHTML = '';
+  m1Elements.forEach((el,i)=>{
+    const d = document.createElement('div');
+    d.className = 'de-el '+el.type + (isKeyLit && i===m1Elements.length-1 ? ' lit' : '');
+    bar.appendChild(d);
+    if (i < m1Elements.length-1) { const g = document.createElement('div'); g.className='de-gap'; bar.appendChild(g); }
+  });
+  if (!MORSE_REV[curSymCode] && curSymCode) {
+    document.getElementById('m1DecodedChar').textContent = '?';
+  } else if (curSymCode) {
+    document.getElementById('m1DecodedChar').textContent = MORSE_REV[curSymCode]||'?';
+  }
+}
+
+// Live update while key held
+setInterval(()=>{
+  if (keyDown && m1Active) {
+    const dur = performance.now()-keyDownTime;
+    const isDash = dur >= UNIT*2;
+    const els = document.querySelectorAll('#m1SymBar .de-el');
+    if (els.length>0) {
+      const last = els[els.length-1];
+      last.classList.remove('dot','dash'); last.classList.add(isDash?'dash':'dot'); last.classList.add('lit');
+    }
+    const tentative = curSymCode.slice(0,-0)+(isDash?'-':'.');
+    const actualTentative = (curSymCode.slice(0, curSymCode.length)+(isDash?'-':'.'));
+    const g = MORSE_REV[actualTentative];
+    document.getElementById('m1DecodedChar').textContent = g||'?';
+  }
+},50);
+
+// ── SUBMIT & GRADE ──
+function m1Submit() {
+  if (!m1Active) return;
+  // commit any pending symbol
+  if (curSymCode) {
+    const decoded = MORSE_REV[curSymCode]||'?';
+    m1DecodedChars.push({code:curSymCode, char:decoded});
+    m1Message += decoded;
+    curSymCode=''; m1Elements=[];
+  }
+  clearTimeout(letterTimer); clearTimeout(wordTimer);
+  const received = m1Message.trim();
+  const expected = m1Phrase.trim();
+  m1Active = false;
+  document.getElementById('bannerManual').classList.remove('show');
+  showM1Result(expected, received);
+  setStatus('GRADED','');
+}
+
+function showM1Result(expected, received) {
+  document.getElementById('r1Expected').textContent = expected;
+  document.getElementById('r1Received').textContent = received||'(nothing)';
+
+  // Char compare
+  const cc = document.getElementById('r1CharCompare'); cc.innerHTML = '';
+  const eNorm = expected.replace(/ /g,'·');
+  const rNorm = received.replace(/ /g,'·');
+  let correct=0, wrong=0, missing=0;
+  const maxLen = Math.max(eNorm.length, rNorm.length);
+  for (let i=0;i<maxLen;i++) {
+    const ec = eNorm[i]||''; const rc = rNorm[i]||'';
+    let cls = 'missing';
+    if (ec && rc && ec===rc) { cls='correct'; correct++; }
+    else if (ec && rc && ec!==rc) { cls='wrong'; wrong++; }
+    else if (ec && !rc) { missing++; }
+    else if (!ec && rc) { wrong++; } // extra
+    const item = document.createElement('div'); item.className='cc-item';
+    item.innerHTML = `<div class="cc-char ${cls}">${rc||ec||'?'}</div><div class="cc-indicator ${cls}"></div>`;
+    cc.appendChild(item);
+  }
+  const total = eNorm.length;
+  const pct = total>0 ? Math.round(correct/total*100) : 0;
+  const pass = pct >= 80;
+  if (pass) { t1.pass++; } else { t1.fail++; } t1.total++;
+  updateTally(1);
+
+  // Score pills
+  const sr = document.getElementById('r1ScoreRow'); sr.innerHTML = '';
+  sr.innerHTML = `<span class="score-pill sp-green">✓ ${correct} CORRECT</span>
+    <span class="score-pill sp-red">✗ ${wrong+missing} ERRORS</span>
+    <span class="score-pill ${pass?'sp-green':'sp-red'}">${pct}% — ${pass?'PASS':'FAIL'}</span>`;
+
+  // Timing feedback
+  const tf = document.getElementById('r1TimingFB'); tf.innerHTML = '';
+  if (dotDurations.length>0 || dashDurations.length>0) {
+    tf.innerHTML = `<div style="font-family:'Share Tech Mono',monospace;font-size:8px;color:var(--text-dim);letter-spacing:2px;margin-bottom:5px;">TIMING ANALYSIS</div>`;
+    if (dotDurations.length>0) {
+      const avgDot = dotDurations.reduce((a,b)=>a+b,0)/dotDurations.length;
+      const dotRatio = avgDot/UNIT;
+      const dotCls = Math.abs(dotRatio-1)<0.3 ? 'tf-ideal' : dotRatio<0.7 ? 'tf-fast' : 'tf-slow';
+      const dotLabel = Math.abs(dotRatio-1)<0.3 ? 'IDEAL' : dotRatio<0.7 ? 'TOO FAST' : 'TOO SLOW';
+      const barW = Math.min(100, Math.round(dotRatio*50));
+      tf.innerHTML += `<div class="tf-row">
+        <span class="tf-lbl">DOTS (avg)</span>
+        <div class="tf-bar-wrap"><div class="tf-bar ${dotCls}" style="width:${barW}%"></div></div>
+        <span class="tf-val ${dotCls}">${Math.round(avgDot)}ms ${dotLabel}</span></div>`;
+    }
+    if (dashDurations.length>0) {
+      const avgDash = dashDurations.reduce((a,b)=>a+b,0)/dashDurations.length;
+      const dashRatio = avgDash/(UNIT*3);
+      const dashCls = Math.abs(dashRatio-1)<0.3 ? 'tf-ideal' : dashRatio<0.7 ? 'tf-fast' : 'tf-slow';
+      const dashLabel = Math.abs(dashRatio-1)<0.3 ? 'IDEAL' : dashRatio<0.7 ? 'TOO FAST' : 'TOO SLOW';
+      const barW = Math.min(100, Math.round(dashRatio*50));
+      tf.innerHTML += `<div class="tf-row">
+        <span class="tf-lbl">DASHES (avg)</span>
+        <div class="tf-bar-wrap"><div class="tf-bar ${dashCls}" style="width:${barW}%"></div></div>
+        <span class="tf-val ${dashCls}">${Math.round(avgDash)}ms ${dashLabel}</span></div>`;
+    }
+  }
+
+  document.getElementById('m1Result').classList.add('show');
+}
+
+// ══════════════════════════════════════════
+// ════════ MODE 2: RECEIVE TEST ════════
+// ══════════════════════════════════════════
+function setM2Speed(v) {
+  m2Speed = v;
+  document.querySelectorAll('.spd-btn').forEach(b=>{
+    b.classList.toggle('active', b.textContent.includes(v+'ms'));
+  });
+  setUnit(v);
+}
+
+function m2Random() {
+  const w = WORDS[Math.floor(Math.random()*WORDS.length)];
+  document.getElementById('m2PhraseIn').value = w;
+}
+
+async function m2Transmit() {
+  if (isTransmitting) return;
+  let phrase = document.getElementById('m2PhraseIn').value.trim().toUpperCase().replace(/[^A-Z0-9 ]/g,'');
+  if (!phrase) { m2Random(); phrase = document.getElementById('m2PhraseIn').value; }
+  m2Phrase = phrase;
+  m2TxDone = false;
+  document.getElementById('m2PhraseSrc').textContent = '[ HIDDEN — TRANSMITTING… ]';
+  document.getElementById('m2PhraseSrc').classList.remove('revealed');
+  document.getElementById('m2AnswerSection').style.display = 'none';
+  document.getElementById('m2Result').classList.remove('show');
+  document.getElementById('m2Answer').value = '';
+  document.getElementById('m2Progress').style.display = 'flex';
+  document.getElementById('m2ProgBar').style.width = '0%';
+  setStatus('TRANSMITTING','on');
+  if (!audioCtx) initAudio();
+
+  await playPhrase(phrase, m2Speed);
+
+  document.getElementById('m2Progress').style.display = 'none';
+  if (!stopTx) {
+    m2TxDone = true;
+    document.getElementById('m2PhraseSrc').textContent = '[ HIDDEN — TRANSMISSION COMPLETE ]';
+    document.getElementById('m2AnswerSection').style.display = '';
+    document.getElementById('m2Answer').focus();
+    setStatus('AWAITING STUDENT ANSWER','warn');
+  }
+}
+
+function updateM2Progress(done, total) {
+  const pct = total>0 ? Math.round(done/total*100) : 0;
+  document.getElementById('m2ProgBar').style.width = pct+'%';
+  document.getElementById('m2ProgLbl').textContent = `TRANSMITTING… ${done}/${total} CHARS`;
+}
+
+async function m2ReplayTx() {
+  if (isTransmitting) return;
+  if (!m2Phrase) return;
+  document.getElementById('m2Progress').style.display = 'flex';
+  setStatus('TRANSMITTING (REPLAY)','on');
+  await playPhrase(m2Phrase, m2Speed);
+  document.getElementById('m2Progress').style.display = 'none';
+  if (!stopTx) setStatus('AWAITING STUDENT ANSWER','warn');
+}
+
+function m2RevealHint() {
+  document.getElementById('m2PhraseSrc').textContent = m2Phrase||'—';
+  document.getElementById('m2PhraseSrc').classList.add('revealed');
+}
+
+function m2Grade() {
+  const answer = document.getElementById('m2Answer').value.trim().toUpperCase();
+  const expected = m2Phrase.trim();
+  m2RevealHint();
+  showM2Result(expected, answer);
+}
+
+function showM2Result(expected, received) {
+  document.getElementById('r2Expected').textContent = expected;
+  document.getElementById('r2Received').textContent = received||'(nothing)';
+
+  // Word-by-word + char compare
+  const eWords = expected.split(' ');
+  const rWords = received.split(' ');
+  let correct=0, wrong=0, missing=0;
+  const comp = document.getElementById('r2Compare'); comp.innerHTML = '';
+
+  const maxW = Math.max(eWords.length, rWords.length);
+  for (let wi=0;wi<maxW;wi++) {
+    const ew = eWords[wi]||''; const rw = rWords[wi]||'';
+    const wdiv = document.createElement('div'); wdiv.className='m2-word';
+    const maxC = Math.max(ew.length, rw.length);
+    for (let ci=0;ci<maxC;ci++) {
+      const ec=ew[ci]||''; const rc=rw[ci]||'';
+      let cls = 'missing';
+      if (ec&&rc&&ec===rc) { cls='correct'; correct++; }
+      else if (ec&&rc&&ec!==rc) { cls='wrong'; wrong++; }
+      else if (!rc&&ec) { missing++; }
+      else { wrong++; }
+      const cdiv = document.createElement('div'); cdiv.className='m2-cc';
+      cdiv.innerHTML = `<div class="m2-cc-char ${cls}">${rc||ec||'?'}</div><div class="m2-cc-dot ${cls}"></div>`;
+      wdiv.appendChild(cdiv);
+    }
+    comp.appendChild(wdiv);
+    if (wi < maxW-1) { const sp = document.createElement('div'); sp.style.cssText='width:10px'; comp.appendChild(sp); }
+  }
+
+  const total = expected.replace(/ /g,'').length;
+  const pct = total>0 ? Math.round(correct/total*100) : 0;
+  const pass = pct>=80;
+  if (pass) t2.pass++; else t2.fail++; t2.total++;
+  updateTally(2);
+
+  const sr = document.getElementById('r2ScoreRow'); sr.innerHTML = '';
+  sr.innerHTML = `<span class="score-pill sp-green">✓ ${correct} CORRECT</span>
+    <span class="score-pill sp-red">✗ ${wrong+missing} ERRORS</span>
+    <span class="score-pill ${pass?'sp-green':'sp-red'}">${pct}% — ${pass?'PASS':'FAIL'}</span>`;
+
+  document.getElementById('m2Result').classList.add('show');
+  document.getElementById('m2AnswerSection').style.display = 'none';
+  setStatus('GRADED','');
+}
+
+function m2Reset() {
+  m2Phrase = ''; m2TxDone = false;
+  document.getElementById('m2PhraseIn').value = '';
+  document.getElementById('m2PhraseSrc').textContent = '—';
+  document.getElementById('m2PhraseSrc').classList.remove('revealed');
+  document.getElementById('m2AnswerSection').style.display = 'none';
+  document.getElementById('m2Result').classList.remove('show');
+  document.getElementById('m2Progress').style.display = 'none';
+  setStatus('READY','');
+  ibSetChar('—','');
+}
+
+// ══════════════════════════════════════════
+// SESSION TALLY
+// ══════════════════════════════════════════
+function updateTally(m) {
+  const t = m===1 ? t1 : t2;
+  const pct = t.total>0 ? Math.round(t.pass/t.total*100)+'%' : '—';
+  document.getElementById(`t${m}Total`).textContent = t.total;
+  document.getElementById(`t${m}Pass`).textContent = t.pass;
+  document.getElementById(`t${m}Fail`).textContent = t.fail;
+  document.getElementById(`t${m}Pct`).textContent = pct;
+}
+function resetTally(m) {
+  if (m===1) { t1={total:0,pass:0,fail:0}; updateTally(1); }
+  else { t2={total:0,pass:0,fail:0}; updateTally(2); }
+}
+
+// ══════════════════════════════════════════
+// KEYBOARD
+// ══════════════════════════════════════════
+document.addEventListener('keydown', e => {
+  // Mode 1 keying
+  if (currentMode===1 && m1Active && e.code==='Space') {
+    e.preventDefault(); m1KeyPress(); return;
+  }
+  if (currentMode===1 && e.key==='Enter' && m1Active) {
+    e.preventDefault(); m1Submit(); return;
+  }
+  if (currentMode===1 && e.key==='Backspace' && m1Active) {
+    e.preventDefault();
+    m1Message=''; m1DecodedChars=[]; curSymCode=''; m1Elements=[];
+    dotDurations=[]; dashDurations=[];
+    document.getElementById('m1MessageBox').textContent='_';
+    document.getElementById('m1DecodedChar').textContent='?';
+    updateM1SymBar(); return;
+  }
+  if (e.key==='Escape') { e.preventDefault(); emergencyStop(); return; }
+});
+document.addEventListener('keyup', e => {
+  if (currentMode===1 && e.code==='Space') { e.preventDefault(); m1KeyRelease(); }
+});
+window.addEventListener('keydown', e=>{ if(e.code==='Space') e.preventDefault(); }, {passive:false});
+
+// Lever mouse/touch
+const lev = document.getElementById('keyLever');
+lev.addEventListener('mousedown', e=>{ e.preventDefault(); m1KeyPress(); });
+window.addEventListener('mouseup', ()=>{ if(keyDown) m1KeyRelease(); });
+lev.addEventListener('touchstart', e=>{ e.preventDefault(); m1KeyPress(); }, {passive:false});
+window.addEventListener('touchend', ()=>{ if(keyDown) m1KeyRelease(); });
+
+// ══════════════════════════════════════════
+// REFERENCE GRID
+// ══════════════════════════════════════════
+function buildRef() {
+  const g = document.getElementById('refGrid');
+  Object.entries(MORSE).forEach(([c,m])=>{
+    const d = document.createElement('div'); d.className='ref-item';
+    d.innerHTML = `<span class="ref-c">${c}</span><span>${m}</span>`;
+    g.appendChild(d);
+  });
+}
+
+// ══════════════════════════════════════════
+// INIT
+// ══════════════════════════════════════════
+buildRef();
+switchMode(1);
+</script>
+</body>
+</html>
